@@ -22,7 +22,7 @@ Proyecto intermodular del grupo Madrid (2º ASIX): diseño, despliegue y documen
 <tr>
 <td width="33%" valign="top" align="center">
 <img src="assets/icons/card-network.svg" width="56" alt=""><br><br>
-<b>Red:</b> switch Cisco segmentado en cuatro VLAN (210, 220, 230 y 299), con acceso de gestión por Telnet.
+<b>Red:</b> switch Cisco de capa 3 segmentado en cuatro VLAN (210, 220, 230 y 299), con acceso de gestión por Telnet y salida a Internet a través del router Cisco.
 </td>
 <td width="33%" valign="top" align="center">
 <img src="assets/icons/card-cloud.svg" width="56" alt=""><br><br>
@@ -30,7 +30,7 @@ Proyecto intermodular del grupo Madrid (2º ASIX): diseño, despliegue y documen
 </td>
 <td width="33%" valign="top" align="center">
 <img src="assets/icons/card-server.svg" width="56" alt=""><br><br>
-<b>Servicios:</b> Windows Server 2025 con almacenamiento en cuatro discos y servicio DHCP para la VLAN 210.
+<b>Servicios:</b> Windows Server 2025 con almacenamiento en cuatro discos y servicio DHCP para la VLAN 210, que reparte puerta de enlace y DNS.
 </td>
 </tr>
 </table>
@@ -51,7 +51,7 @@ Documento completo de la Fase 1 en PDF, con las Prácticas 2, 3 y 4.
 
 | Documento | Qué contiene |
 |:--|:--|
-| 📘 **[Fase 1](Documentacio/FASE_1/FASE_1.md)** | Prácticas 2, 3 y 4: esquema de red, Proxmox VE, VLAN, máquinas virtuales, Windows Server y DHCP |
+| 📘 **[Fase 1](Documentacio/FASE_1/FASE_1.md)** | Prácticas 2, 3, 4 y 5: esquema de red, Proxmox VE, VLAN, máquinas virtuales, Windows Server, DHCP y conectividad a Internet |
 | 🗓️ **[Bitácora semanal](Bitacora/Semanal/Bitacora_Semanal.md)** | Objetivos, logros e incidencias del grupo, semana a semana |
 | 👤 **[Bitácoras personales](Bitacora/Personal/)** | Registro individual de cada integrante |
 | 📁 **[Carpeta de Google Drive](https://drive.google.com/drive/folders/1KXfeQd_wecn5S_aBjsynbgepLF8Dm7n8?usp=drive_link)** | Carpeta compartida con los documentos de trabajo |
@@ -70,11 +70,12 @@ Documento completo de la Fase 1 en PDF, con las Prácticas 2, 3 y 4.
 
 ## <img src="assets/icons/status.svg" width="24" height="24" alt=""> Estado
 
-<img src="assets/progress.svg" width="460" alt="Fase 1: 3 de 3 prácticas completadas">
+<img src="assets/progress.svg" width="460" alt="Fase 1: 3 de 4 prácticas completadas">
 
 - [x] **Práctica 2.** Proxmox VE, switch Cisco y VLAN
 - [x] **Práctica 3.** Ubuntu Server y Linux Mint sobre Proxmox
 - [x] **Práctica 4.** Windows Server 2025, servicio DHCP y DHCP Snooping
+- [ ] **Práctica 5.** Conectividad a Internet: enrutamiento en el switch de capa 3, router y DHCP con puerta de enlace y DNS
 
 ## <img src="assets/icons/tools.svg" width="24" height="24" alt=""> Herramientas
 

@@ -158,3 +158,24 @@
 
 - **d. Qué NO se ha podido conseguir y por qué:**
   - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.
+
+---
+
+## Bitácora Personal: Ismael Cervero (Semana 7)
+
+**Fecha:** [2026-12-04]
+
+- **a. Objetivo del día:**
+  - Documentar el análisis inicial de la red y el plan de direccionamiento.
+  - Registrar la configuración del switch, del router y del servidor DHCP, con sus capturas.
+  - Documentar las pruebas de conectividad y DNS de cada equipo y las incidencias encontradas.
+  - Preparar la entrega: documento de la Fase 1, README, bitácoras y commit con el nombre de la práctica.
+
+- **b. Qué se ha hecho:**
+  - _Pendiente de completar al terminar la sesión._
+
+- **c. Qué se ha podido conseguir:**
+  - _Pendiente de completar al terminar la sesión._
+
+- **d. Qué NO se ha podido conseguir y por qué:**
+  - _Pendiente de completar al terminar la sesión._

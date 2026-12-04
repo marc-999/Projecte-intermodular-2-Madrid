@@ -150,3 +150,24 @@
 
 - **d. Qué NO se ha podido conseguir y por qué:**
   - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.
+
+---
+
+## Bitácora Personal: Amin (Semana 7)
+
+**Fecha:** [2026-12-04]
+
+- **a. Objetivo del día:**
+  - Apoyar al secretario en la documentación del análisis inicial de la red.
+  - Colaborar en el registro de la configuración del servidor DHCP (opciones 003, 006 y 015, reservas y exclusión).
+  - Ayudar a documentar las pruebas de conectividad y de DNS en los equipos Linux.
+  - Apoyar al secretario en la revisión del documento y del README antes de la entrega.
+
+- **b. Qué se ha hecho:**
+  - _Pendiente de completar al terminar la sesión._
+
+- **c. Qué se ha podido conseguir:**
+  - _Pendiente de completar al terminar la sesión._
+
+- **d. Qué NO se ha podido conseguir y por qué:**
+  - _Pendiente de completar al terminar la sesión._

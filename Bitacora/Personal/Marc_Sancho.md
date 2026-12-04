@@ -151,3 +151,24 @@
 
 - **d. Qué NO se ha podido conseguir y por qué:**
   - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.
+
+---
+
+## Bitácora Personal: Marc Sancho (Semana 7)
+
+**Fecha:** [2026-12-04]
+
+- **a. Objetivo del día:**
+  - Configurar el enrutamiento en el switch Cisco de capa 3: `ip routing`, interfaz `Vlan210`, puerto hacia el router y ruta por defecto.
+  - Comprobar en el router la ruta de vuelta hacia la red del grupo y el NAT.
+  - Verificar la tabla de rutas del switch y la salida a Internet con `show ip route`, `ping` y `traceroute`.
+  - Diagnosticar y resolver las incidencias de enrutamiento.
+
+- **b. Qué se ha hecho:**
+  - _Pendiente de completar al terminar la sesión._
+
+- **c. Qué se ha podido conseguir:**
+  - _Pendiente de completar al terminar la sesión._
+
+- **d. Qué NO se ha podido conseguir y por qué:**
+  - _Pendiente de completar al terminar la sesión._

@@ -4,7 +4,7 @@
 
 # PROJECTE INTERMODULAR
 
-### Fase 1 · Despliegue de infraestructura de red y virtualización
+### Fase 1 · Despliegue de infraestructura de red, virtualización y conectividad
 
 **Enric Soler i Godes** · 2º ASIX
 **Grupo Madrid**
@@ -43,6 +43,20 @@
   - [4.8 Configuración de DHCP Snooping en el switch Cisco (Tarea 6)](#48-configuración-de-dhcp-snooping-en-el-switch-cisco)
   - [4.9 Verificación de DHCP Snooping (Tarea 6)](#49-verificación-de-dhcp-snooping)
   - [4.10 Pruebas desde los clientes (Tarea 6)](#410-pruebas-desde-los-clientes)
+- [Práctica 5. Conectividad a Internet de la infraestructura](#práctica-5-conectividad-a-internet-de-la-infraestructura)
+  - [5.1 Análisis de la red actual (Tarea 1)](#51-análisis-de-la-red-actual-tarea-1)
+  - [5.2 Plan de direccionamiento](#52-plan-de-direccionamiento)
+  - [5.3 Configuración del enrutamiento en el switch de capa 3 (Tarea 2)](#53-configuración-del-enrutamiento-en-el-switch-de-capa-3-tarea-2)
+  - [5.4 Comprobación del router](#54-comprobación-del-router)
+  - [5.5 Puerta de enlace en los equipos con IP estática](#55-puerta-de-enlace-en-los-equipos-con-ip-estática)
+  - [5.6 Opciones del ámbito DHCP (Tarea 3)](#56-opciones-del-ámbito-dhcp-tarea-3)
+  - [5.7 Reservas DHCP para los servidores](#57-reservas-dhcp-para-los-servidores)
+  - [5.8 Retirada del servidor DHCP fraudulento](#58-retirada-del-servidor-dhcp-fraudulento-y-paso-a-dhcp-del-ubuntu-server-físico)
+  - [5.9 Renovación de la configuración en los clientes](#59-renovación-de-la-configuración-en-los-clientes)
+  - [5.10 Verificación de la conectividad en todos los equipos (Tarea 4)](#510-verificación-de-la-conectividad-en-todos-los-equipos-tarea-4)
+  - [5.11 Diferenciación entre problemas de conectividad y de DNS](#511-diferenciación-entre-problemas-de-conectividad-y-de-dns)
+  - [5.12 Incidencias y resolución](#512-incidencias-y-resolución)
+  - [5.13 Resumen de resultados](#513-resumen-de-resultados)
 
 <img src="../../assets/divider.svg" width="100%" alt="">
 
@@ -494,7 +508,7 @@ ip a
 > [!WARNING]
 > **Nota:** la captura muestra la configuración anterior (servidor DHCP 10.2.10.4 y rango 10.2.10.5 – 10.2.10.15). Se cambió a **10.2.10.11** y **10.2.10.100 – 10.2.10.200** para el funcionamiento correcto y no tenemos capturas actualizadas.
 
-<p align="center"><img src="Imagenes/ip_a_Clientefísico.png" alt="ip a en el cliente virtual" width="594"><br><sub><em>Figura 48. ip a en el cliente virtual</em></sub></p>
+<p align="center"><img src="Imagenes/ip_a_Clientefísico.png" alt="ip a en el cliente físico" width="594"><br><sub><em>Figura 48. ip a en el cliente físico</em></sub></p>
 
 ### 4.6 Esquema de la topología
 
@@ -627,6 +641,484 @@ ip a
 El switch descarta las respuestas DHCP que llegan por los puertos *untrusted*, así que el servidor fraudulento ya no puede dar configuración a los clientes, mientras que las respuestas del Windows Server, que entran por el puerto 11 (*trusted*), siguen llegando.
 
 <p align="right"><a href="#índice">⬆️ Volver al índice</a></p>
+
+<img src="../../assets/divider.svg" width="100%" alt="">
+
+# Práctica 5. Conectividad a Internet de la infraestructura
+
+Después de desplegar los clientes Linux físicos y virtuales y el servidor Windows con DHCP, la dirección de la empresa necesita que todos los equipos de la sede de Madrid accedan a Internet para actualizar los sistemas, instalar software, acceder a repositorios, navegar y administrarlos en remoto. En esta práctica se añade a la VLAN 210 una salida a Internet a través del **switch Cisco de capa 3** y del **router Cisco** del laboratorio, y se configura el servidor DHCP para que reparta a los clientes la puerta de enlace y el DNS.
+
+> [!WARNING]
+> **Datos pendientes de confirmar con el profesorado.** Los valores marcados como `<IP_ROUTER>`, `<IP_ENLACE_SWITCH>`, `<MÁSCARA_ENLACE>` y `<PUERTO_ROUTER>` dependen de la red asignada al grupo y se completarán cuando se conozcan.
+>
+> | Dato | Valor |
+> |:--|:--|
+> | IP del router en el enlace con el switch | `<IP_ROUTER>` |
+> | IP del switch en el enlace con el router | `<IP_ENLACE_SWITCH>` |
+> | Máscara de la red de enlace | `<MÁSCARA_ENLACE>` |
+> | Puerto del switch conectado al router | `<PUERTO_ROUTER>` (propuesto: `GigabitEthernet 0/20`, libre) |
+> | DNS que se debe usar | 8.8.8.8 (o el DNS del centro, si 8.8.8.8 está bloqueado) |
+
+### 5.1 Análisis de la red actual (Tarea 1)
+
+Antes de cambiar nada se revisa el estado de la red que dejó la Práctica 4. Todos los equipos están en la VLAN 210 (`servidor_mad`, 10.2.10.0/24) y se comunican entre sí, pero la red está aislada: ningún equipo tiene puerta de enlace, el ámbito DHCP no reparte la opción de enrutador y el switch no enruta hacia fuera.
+
+**Inventario de equipos al inicio de la práctica**
+
+| Equipo | Tipo | Puerto del switch | IP | Asignación | Puerta de enlace |
+|:--|:--|:-:|:--|:--|:-:|
+| **Proxmox** (host) | Servidor físico (hipervisor) | 11 | 10.2.10.1/24 | Estática | No |
+| **Windows Server** `WS2025-ASIX02` | VM en Proxmox | 11 (por el host) | 10.2.10.11/24 | Estática | No |
+| **ubuntuSRV** (`srv-ubuntu`) | VM en Proxmox (servidor) | 11 (por el host) | 10.2.10.101 | DHCP | No |
+| **Linux Mint** (`mintmadrid`) | VM en Proxmox (cliente virtual) | 11 (por el host) | 10.2.10.100 – 10.2.10.200 | DHCP | No |
+| **Linux Mint** | Cliente físico | 12 | Reserva DHCP | DHCP | No |
+| **Ubuntu Server** | Servidor físico (DHCP fraudulento de la P4) | 15 | 10.2.10.3/24 | Estática | No |
+| **Switch Cisco** | Capa 3 | - | 10.2.99.1/24 (gestión, VLAN 299) | Estática | - |
+| **Router Cisco** | Salida a Internet | `<PUERTO_ROUTER>` | `<IP_ROUTER>` | Estática | - |
+
+En el switch se comprueba qué interfaces tienen IP y si existe alguna ruta. No hay interfaz VLAN 210 con dirección ni ruta por defecto, por lo que el switch no puede encaminar el tráfico de los equipos hacia el router.
+
+```
+Switch# show ip interface brief
+Switch# show ip route
+```
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-01 · Figura 57.** Switch: salida de `show ip interface brief` **antes** de configurar nada (sin interfaz `Vlan210` con IP).
+> Archivo: `Imagenes/p5_01_show_ip_int_brief_inicial.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_01_show_ip_int_brief_inicial.png" alt="show ip interface brief inicial" width="600"><br><sub><em>Figura 57. show ip interface brief antes de la configuración</em></sub></p> -->
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-02 · Figura 58.** Switch: salida de `show ip route` **antes** de configurar nada (sin *Gateway of last resort*).
+> Archivo: `Imagenes/p5_02_show_ip_route_inicial.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_02_show_ip_route_inicial.png" alt="show ip route inicial" width="600"><br><sub><em>Figura 58. show ip route antes de la configuración</em></sub></p> -->
+
+En un cliente se confirma el problema: tiene IP de la VLAN 210 pero no tiene ruta por defecto, así que un `ping` a una IP de Internet falla.
+
+```
+$ ip a
+$ ip route
+$ ping -c 4 8.8.8.8
+```
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-03 · Figura 59.** Linux Mint (físico): `ip a`, `ip route` (sin línea `default via`) y `ping -c 4 8.8.8.8` fallando.
+> Archivo: `Imagenes/p5_03_cliente_sin_internet.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_03_cliente_sin_internet.png" alt="Cliente sin ruta por defecto" width="600"><br><sub><em>Figura 59. Cliente sin ruta por defecto ni acceso a Internet</em></sub></p> -->
+
+En el Windows Server, `ipconfig /all` muestra el campo *Puerta de enlace predeterminada* vacío.
+
+```
+C:\> ipconfig /all
+```
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-04 · Figura 60.** Windows Server: `ipconfig /all` **antes** de los cambios, con la puerta de enlace vacía.
+> Archivo: `Imagenes/p5_04_ipconfig_inicial_windows.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_04_ipconfig_inicial_windows.png" alt="ipconfig /all inicial" width="600"><br><sub><em>Figura 60. ipconfig /all en Windows Server antes de los cambios</em></sub></p> -->
+
+**Conclusión del análisis:** para salir a Internet hace falta (1) una puerta de enlace para la VLAN 210 en el switch de capa 3, (2) una ruta desde el switch hasta el router y una ruta de vuelta en el router, y (3) que el DHCP reparta esa puerta de enlace y el DNS a los clientes.
+
+### 5.2 Plan de direccionamiento
+
+La puerta de enlace de la VLAN 210 será la interfaz virtual `Vlan210` del switch, con la IP **10.2.10.254**. No se usa la 10.2.10.1, que es la habitual para la puerta de enlace, porque ya la tiene el host Proxmox y cambiarla obligaría a modificar el acceso web y toda la documentación anterior. La .254 es la última IP útil de la red y no choca con ningún equipo ni con el ámbito DHCP.
+
+El enunciado pide que los equipos se configuren por DHCP y que **los servidores reciban una IP fija desde el servidor DHCP** mediante reservas. Las únicas excepciones son el Windows Server, que es el propio servidor DHCP y no puede depender de sí mismo, y el host Proxmox, que debe ser accesible aunque el Windows Server (una máquina virtual suya) esté apagado.
+
+| Equipo | IP | Asignación | Puerta de enlace | DNS |
+|:--|:--|:--|:--|:--|
+| **Switch** (interfaz `Vlan210`) | 10.2.10.254/24 | Estática | - | - |
+| **Proxmox** (host) | 10.2.10.1/24 | Estática | 10.2.10.254 | 8.8.8.8 |
+| **Windows Server** | 10.2.10.11/24 | Estática | 10.2.10.254 | 8.8.8.8 |
+| **Ubuntu Server** (físico) | 10.2.10.100 | Reserva DHCP | 10.2.10.254 (DHCP) | 8.8.8.8 (DHCP) |
+| **ubuntuSRV** (VM) | 10.2.10.101 | Reserva DHCP | 10.2.10.254 (DHCP) | 8.8.8.8 (DHCP) |
+| **Linux Mint** (VM) | 10.2.10.110 – 10.2.10.200 | DHCP dinámico | 10.2.10.254 (DHCP) | 8.8.8.8 (DHCP) |
+| **Linux Mint** (físico) | 10.2.10.110 – 10.2.10.200 | DHCP dinámico | 10.2.10.254 (DHCP) | 8.8.8.8 (DHCP) |
+
+Las direcciones de la .100 a la .109 del ámbito se reservan para servidores. El servidor DHCP de Windows exige que una reserva esté dentro del rango del ámbito, por eso el Ubuntu Server físico pasa de la 10.2.10.3 estática a la **10.2.10.100** reservada. A ubuntuSRV se le reserva la **10.2.10.101**, que es la que ya tenía. Los clientes reciben el resto del rango.
+
+```mermaid
+%%{init: {"flowchart": {"subGraphTitleMargin": {"top": 8, "bottom": 36}}}}%%
+flowchart TB
+    INET(("Internet"))
+    RT["Router Cisco<br/>&lt;IP_ROUTER&gt;"]
+    SW["Switch Cisco capa 3<br/>Vlan210 · 10.2.10.254 (puerta de enlace)"]
+    subgraph PVE["Proxmox VE · 10.2.10.1<br/>puente vmbr0"]
+        direction TB
+        W["Windows Server · 10.2.10.11<br/>DHCP (.100 – .200)"]
+        U["ubuntuSRV · 10.2.10.101"]
+        M["Linux Mint (VM) · DHCP"]
+        W ~~~ U ~~~ M
+    end
+    LM["Linux Mint (físico)<br/>DHCP"]
+    UB["Ubuntu Server (físico)<br/>10.2.10.100"]
+    INET --- RT
+    RT ---|"&lt;PUERTO_ROUTER&gt;"| SW
+    SW ---|"Puerto 11 [TRUSTED]"| PVE
+    SW ---|"Puerto 12"| LM
+    SW ---|"Puerto 15"| UB
+    classDef sw fill:#A6112E,stroke:#5E0718,color:#fff
+    class SW,RT sw
+```
+
+### 5.3 Configuración del enrutamiento en el switch de capa 3 (Tarea 2)
+
+Se accede al switch por Telnet y se activa el enrutamiento IP. Después se crea la interfaz virtual de la VLAN 210 con la IP de la puerta de enlace, se configura el puerto que conecta con el router como puerto enrutado con la IP del enlace y se añade una **ruta por defecto** hacia el router. Así, todo el tráfico que no va a la VLAN 210 se envía al router, que lo saca a Internet.
+
+```
+Switch(config)# ip routing
+Switch(config)# interface vlan 210
+Switch(config-if)# ip address 10.2.10.254 255.255.255.0
+Switch(config-if)# no shutdown
+Switch(config-if)# exit
+Switch(config)# interface <PUERTO_ROUTER>
+Switch(config-if)# no switchport
+Switch(config-if)# ip address <IP_ENLACE_SWITCH> <MÁSCARA_ENLACE>
+Switch(config-if)# no shutdown
+Switch(config-if)# exit
+Switch(config)# ip route 0.0.0.0 0.0.0.0 <IP_ROUTER>
+Switch(config)# end
+Switch# write memory
+```
+
+> [!NOTE]
+> Si el switch es un modelo 2960 y no un 3560/3650, antes hay que ejecutar `sdm prefer lanbase-routing` y reiniciar, y el enlace con el router se hace a través de una VLAN (con su interfaz `Vlan`) porque ese modelo no admite `no switchport`.
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-05 · Figura 61.** Switch: los comandos de configuración anteriores introducidos en la consola (o la parte correspondiente de `show running-config`: `ip routing`, `interface Vlan210`, el puerto del router y la línea `ip route 0.0.0.0 0.0.0.0`).
+> Archivo: `Imagenes/p5_05_config_routing_switch.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_05_config_routing_switch.png" alt="Configuración del enrutamiento en el switch" width="600"><br><sub><em>Figura 61. Configuración del enrutamiento en el switch de capa 3</em></sub></p> -->
+
+Con `show ip interface brief` se comprueba que la interfaz `Vlan210` y el puerto del router tienen su IP y están en estado *up/up*.
+
+```
+Switch# show ip interface brief
+```
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-06 · Figura 62.** Switch: `show ip interface brief` **después** de configurar, con `Vlan210` (10.2.10.254) y el puerto del router en *up/up*.
+> Archivo: `Imagenes/p5_06_show_ip_int_brief_final.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_06_show_ip_int_brief_final.png" alt="show ip interface brief final" width="600"><br><sub><em>Figura 62. show ip interface brief tras la configuración</em></sub></p> -->
+
+Con `show ip route` se comprueba la tabla de rutas: aparece la red 10.2.10.0/24 como directamente conectada (`C`), la red del enlace con el router y la ruta estática por defecto (`S*`), que se convierte en el *Gateway of last resort*.
+
+```
+Switch# show ip route
+```
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-07 · Figura 63.** Switch: `show ip route` **después** de configurar, con la línea `Gateway of last resort is <IP_ROUTER>` y las rutas `C` y `S*`.
+> Archivo: `Imagenes/p5_07_show_ip_route_final.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_07_show_ip_route_final.png" alt="show ip route final" width="600"><br><sub><em>Figura 63. Tabla de rutas del switch con la ruta por defecto</em></sub></p> -->
+
+Por último, desde el propio switch se hace `ping` al router y a una IP de Internet para comprobar que el switch ya tiene salida.
+
+```
+Switch# ping <IP_ROUTER>
+Switch# ping 8.8.8.8
+```
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-08 · Figura 64.** Switch: `ping <IP_ROUTER>` y `ping 8.8.8.8` con respuesta (`!!!!!`).
+> Archivo: `Imagenes/p5_08_ping_desde_switch.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_08_ping_desde_switch.png" alt="ping desde el switch" width="600"><br><sub><em>Figura 64. Ping desde el switch al router y a Internet</em></sub></p> -->
+
+### 5.4 Comprobación del router
+
+Para que las respuestas de Internet vuelvan a la VLAN 210, el router necesita dos cosas: una **ruta de vuelta** hacia la red del grupo a través del switch y **NAT** (*overload*) para traducir las IP privadas 10.2.x.x a la IP pública de salida. Se comprueba con:
+
+```
+Router# show ip route
+Router# show ip nat translations
+```
+
+Si la configuración del router corresponde al grupo y no está hecha, se añade la ruta de vuelta y se incluye la red en la lista de acceso que usa el NAT:
+
+```
+Router(config)# ip route 10.2.0.0 255.255.0.0 <IP_ENLACE_SWITCH>
+Router(config)# access-list 1 permit 10.2.0.0 0.0.255.255
+```
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-09 · Figura 65.** Router: `show ip route` con la ruta hacia 10.2.0.0/16 y `show ip nat translations` con traducciones de IP 10.2.10.x (hacedla **después** de lanzar un `ping 8.8.8.8` desde un cliente). Si no tenéis acceso al router, sustituidla por una nota indicando que lo gestiona el profesorado.
+> Archivo: `Imagenes/p5_09_router_rutas_nat.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_09_router_rutas_nat.png" alt="Rutas y NAT del router" width="600"><br><sub><em>Figura 65. Tabla de rutas y traducciones NAT del router</em></sub></p> -->
+
+### 5.5 Puerta de enlace en los equipos con IP estática
+
+Los dos equipos que mantienen IP estática no reciben la puerta de enlace por DHCP, así que se les configura a mano.
+
+**Windows Server.** En las propiedades de **Protocolo de Internet versión 4 (TCP/IPv4)** se añade como *Puerta de enlace predeterminada* la **10.2.10.254**, manteniendo la IP 10.2.10.11, la máscara 255.255.255.0 y el DNS 8.8.8.8.
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-10 · Figura 66.** Windows Server: ventana de propiedades de TCP/IPv4 con IP 10.2.10.11, máscara, puerta de enlace 10.2.10.254 y DNS 8.8.8.8.
+> Archivo: `Imagenes/p5_10_gateway_windows.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_10_gateway_windows.png" alt="Puerta de enlace en Windows Server" width="400"><br><sub><em>Figura 66. Puerta de enlace en las propiedades TCP/IPv4 de Windows Server</em></sub></p> -->
+
+**Host Proxmox.** En la interfaz web, en **madrid → Sistema → Red**, se edita el puente `vmbr0` y se indica la puerta de enlace **10.2.10.254**; en **Sistema → DNS** se pone 8.8.8.8. Se aplica con **Aplicar configuración**. El cambio queda guardado en `/etc/network/interfaces`:
+
+```
+auto vmbr0
+iface vmbr0 inet static
+        address 10.2.10.1/24
+        gateway 10.2.10.254
+        bridge-ports <interfaz_física>
+        bridge-stp off
+        bridge-fd 0
+```
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-11 · Figura 67.** Proxmox: pantalla **Sistema → Red** con `vmbr0` mostrando la IP 10.2.10.1/24 y la puerta de enlace 10.2.10.254 (o `cat /etc/network/interfaces` en la shell del nodo).
+> Archivo: `Imagenes/p5_11_gateway_proxmox.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_11_gateway_proxmox.png" alt="Puerta de enlace en Proxmox" width="700"><br><sub><em>Figura 67. Puerta de enlace del puente vmbr0 en Proxmox</em></sub></p> -->
+
+### 5.6 Opciones del ámbito DHCP (Tarea 3)
+
+En la consola **DHCP** del Windows Server, dentro del ámbito de la VLAN 210, se abre **Opciones de ámbito → Configurar opciones** y se añaden las opciones que necesitan los clientes para salir a Internet:
+
+| Opción | Nombre | Valor | Para qué sirve |
+|:-:|:--|:--|:--|
+| **003** | Enrutador | 10.2.10.254 | Puerta de enlace: a dónde envía el cliente el tráfico que no es de su red |
+| **006** | Servidores DNS | 8.8.8.8 | Resolución de nombres (google.com → IP) |
+| **015** | Nombre de dominio DNS | `madrid.local` | Sufijo DNS del dominio de la sede |
+
+Se configuran como opciones **de ámbito** y no de servidor porque solo afectan a la VLAN 210. Si más adelante se añade un ámbito para otra VLAN, tendrá su propia puerta de enlace.
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-12 · Figura 68.** Consola DHCP: **Opciones de ámbito** con las tres opciones (003 Enrutador 10.2.10.254, 006 Servidores DNS 8.8.8.8 y 015 Nombre de dominio DNS madrid.local).
+> Archivo: `Imagenes/p5_12_opciones_ambito.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_12_opciones_ambito.png" alt="Opciones del ámbito DHCP" width="700"><br><sub><em>Figura 68. Opciones del ámbito DHCP</em></sub></p> -->
+
+### 5.7 Reservas DHCP para los servidores
+
+En **Reservas → Reserva nueva** se crea una reserva por cada servidor, asociando su dirección MAC (se obtiene con `ip a` en cada equipo) a una IP fija del bloque de servidores:
+
+| Reserva | IP | Dirección MAC |
+|:--|:--|:--|
+| Ubuntu Server (físico) | 10.2.10.100 | `<MAC_UBUNTU_FÍSICO>` |
+| ubuntuSRV (VM) | 10.2.10.101 | `<MAC_UBUNTUSRV>` |
+
+Además, en **Grupo de direcciones → Nuevo intervalo de exclusión** se excluye el intervalo **10.2.10.102 – 10.2.10.109**, para que el resto del bloque de servidores quede libre para futuras reservas y no se reparta a los clientes. Los clientes reciben direcciones a partir de la 10.2.10.110.
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-13 · Figura 69.** Consola DHCP: carpeta **Reservas** con las dos reservas (IP, nombre y MAC visibles) y, si cabe, **Grupo de direcciones** con el intervalo de exclusión .102 – .109 (si no cabe, haced una segunda captura P5-13b).
+> Archivo: `Imagenes/p5_13_reservas_dhcp.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_13_reservas_dhcp.png" alt="Reservas DHCP" width="700"><br><sub><em>Figura 69. Reservas DHCP de los servidores</em></sub></p> -->
+
+### 5.8 Retirada del servidor DHCP fraudulento y paso a DHCP del Ubuntu Server físico
+
+El Ubuntu Server físico seguía teniendo instalado el servidor DHCP fraudulento de la Práctica 4. Aunque DHCP Snooping bloquea sus respuestas, se detiene y se deshabilita para que no arranque más y no genere tráfico ni confusión:
+
+```
+$ sudo systemctl disable --now isc-dhcp-server
+$ systemctl status isc-dhcp-server
+```
+
+Después se cambia su configuración de red de IP estática a DHCP, para que reciba la IP reservada. En `/etc/netplan/50-cloud-init.yaml` (el nombre del archivo puede variar):
+
+```yaml
+network:
+  version: 2
+  ethernets:
+    <interfaz>:
+      dhcp4: true
+```
+
+```
+$ sudo netplan apply
+```
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-14 · Figura 70.** Ubuntu Server (físico): `systemctl status isc-dhcp-server` mostrando *inactive (dead)* y *disabled*, y el archivo netplan con `dhcp4: true`.
+> Archivo: `Imagenes/p5_14_rogue_desactivado.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_14_rogue_desactivado.png" alt="Servidor DHCP fraudulento desactivado" width="600"><br><sub><em>Figura 70. Servidor DHCP fraudulento deshabilitado y netplan en DHCP</em></sub></p> -->
+
+DHCP Snooping se mantiene activado en el switch: las respuestas del Windows Server siguen entrando por el puerto 11 (*trusted*) y la red queda protegida si alguien vuelve a conectar un servidor DHCP no autorizado.
+
+### 5.9 Renovación de la configuración en los clientes
+
+Para que los equipos reciban las nuevas opciones sin esperar a que caduque la concesión, se libera y se renueva la IP en cada uno:
+
+| Sistema | Comandos |
+|:--|:--|
+| Linux Mint (NetworkManager) | `nmcli connection down "<conexión>" && nmcli connection up "<conexión>"` |
+| Ubuntu Server (netplan) | `sudo netplan apply` o `sudo networkctl renew <interfaz>` |
+| Windows | `ipconfig /release` y `ipconfig /renew` |
+
+En la consola DHCP, **Concesiones de direcciones** muestra qué IP tiene cada equipo; los servidores aparecen con su reserva y los clientes con una IP dinámica del rango.
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-15 · Figura 71.** Consola DHCP: **Concesiones de direcciones** con todos los equipos que han pedido IP (reservas y clientes dinámicos).
+> Archivo: `Imagenes/p5_15_concesiones_dhcp.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_15_concesiones_dhcp.png" alt="Concesiones DHCP" width="700"><br><sub><em>Figura 71. Concesiones de direcciones del servidor DHCP</em></sub></p> -->
+
+En el switch, `show ip dhcp snooping binding` confirma que las concesiones pasan por DHCP Snooping y quedan registradas con su MAC, IP, VLAN y puerto.
+
+```
+Switch# show ip dhcp snooping binding
+```
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-16 · Figura 72.** Switch: `show ip dhcp snooping binding` con las nuevas concesiones.
+> Archivo: `Imagenes/p5_16_snooping_binding.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_16_snooping_binding.png" alt="show ip dhcp snooping binding" width="700"><br><sub><em>Figura 72. Tabla de concesiones de DHCP Snooping</em></sub></p> -->
+
+### 5.10 Verificación de la conectividad en todos los equipos (Tarea 4)
+
+En cada equipo se sigue la misma secuencia de pruebas, de lo más cercano a lo más lejano. Si una prueba falla, el problema está entre ese punto y el anterior:
+
+| Paso | Linux | Windows | Qué demuestra |
+|:-:|:--|:--|:--|
+| 1 | `ip a` · `ip route` · `resolvectl status` | `ipconfig /all` | IP, puerta de enlace y DNS correctos |
+| 2 | `ping -c 4 10.2.10.11` | `ping 10.2.10.1` | Conectividad local dentro de la VLAN 210 |
+| 3 | `ping -c 4 10.2.10.254` | `ping 10.2.10.254` | Se llega a la puerta de enlace |
+| 4 | `ping -c 4 8.8.8.8` | `ping 8.8.8.8` | Salida a Internet por IP (enrutamiento y NAT) |
+| 5 | `nslookup www.google.es` | `nslookup www.google.es` | Resolución de nombres (DNS) |
+| 6 | `ping -c 4 www.google.es` | `ping www.google.es` | Acceso a Internet por nombre |
+
+**Windows Server**
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-17 · Figura 73.** Windows Server: `ipconfig /all` (con puerta de enlace 10.2.10.254), `ping 10.2.10.1`, `ping 10.2.10.254`, `ping 8.8.8.8`, `nslookup www.google.es` y `ping www.google.es`. Puede ir en dos capturas (P5-17a y P5-17b) si no cabe.
+> Archivo: `Imagenes/p5_17_verificacion_windows.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_17_verificacion_windows.png" alt="Verificación en Windows Server" width="700"><br><sub><em>Figura 73. Pruebas de conectividad en Windows Server</em></sub></p> -->
+
+**ubuntuSRV (máquina virtual)**
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-18 · Figura 74.** ubuntuSRV: `ip a` (IP 10.2.10.101), `ip route` (`default via 10.2.10.254`), `ping` a 10.2.10.11, a 10.2.10.254 y a 8.8.8.8, `nslookup www.google.es` y `ping www.google.es`.
+> Archivo: `Imagenes/p5_18_verificacion_ubuntusrv.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_18_verificacion_ubuntusrv.png" alt="Verificación en ubuntuSRV" width="700"><br><sub><em>Figura 74. Pruebas de conectividad en ubuntuSRV</em></sub></p> -->
+
+**Linux Mint (máquina virtual, cliente virtual)**
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-19 · Figura 75.** Linux Mint VM: `ip a` (IP del rango .110 – .200), `ip route` (`default via 10.2.10.254`), `ping` a 10.2.10.11, a 10.2.10.254 y a 8.8.8.8, `nslookup www.google.es` y `ping www.google.es`.
+> Archivo: `Imagenes/p5_19_verificacion_mint_vm.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_19_verificacion_mint_vm.png" alt="Verificación en Linux Mint VM" width="700"><br><sub><em>Figura 75. Pruebas de conectividad en el cliente virtual Linux Mint</em></sub></p> -->
+
+**Linux Mint (cliente físico)**
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-20 · Figura 76.** Linux Mint físico: las mismas pruebas (`ip a`, `ip route`, `ping` a 10.2.10.11, 10.2.10.254 y 8.8.8.8, `nslookup` y `ping www.google.es`).
+> Archivo: `Imagenes/p5_20_verificacion_mint_fisico.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_20_verificacion_mint_fisico.png" alt="Verificación en Linux Mint físico" width="700"><br><sub><em>Figura 76. Pruebas de conectividad en el cliente físico Linux Mint</em></sub></p> -->
+
+**Ubuntu Server (físico)**
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-21 · Figura 77.** Ubuntu Server físico: `ip a` (IP reservada 10.2.10.100), `ip route`, `ping` a 10.2.10.11, 10.2.10.254 y 8.8.8.8, `nslookup` y `ping www.google.es`.
+> Archivo: `Imagenes/p5_21_verificacion_ubuntu_fisico.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_21_verificacion_ubuntu_fisico.png" alt="Verificación en Ubuntu Server físico" width="700"><br><sub><em>Figura 77. Pruebas de conectividad en el Ubuntu Server físico</em></sub></p> -->
+
+**Host Proxmox**
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-22 · Figura 78.** Proxmox (shell del nodo `madrid`): `ip route` (`default via 10.2.10.254`), `ping -c 4 8.8.8.8` y `ping -c 4 www.google.es`.
+> Archivo: `Imagenes/p5_22_verificacion_proxmox.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_22_verificacion_proxmox.png" alt="Verificación en Proxmox" width="700"><br><sub><em>Figura 78. Pruebas de conectividad en el host Proxmox</em></sub></p> -->
+
+**Camino hasta Internet**
+
+Con `traceroute` (Linux) o `tracert` (Windows) se ve el camino que siguen los paquetes: el primer salto es la puerta de enlace del switch (10.2.10.254), el segundo el router (`<IP_ROUTER>`) y a partir de ahí la red del centro e Internet.
+
+```
+$ traceroute 8.8.8.8
+C:\> tracert 8.8.8.8
+```
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-23 · Figura 79.** `traceroute 8.8.8.8` desde un cliente Linux (o `tracert 8.8.8.8` desde Windows Server), con 10.2.10.254 como primer salto y el router como segundo.
+> Archivo: `Imagenes/p5_23_traceroute.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_23_traceroute.png" alt="traceroute a Internet" width="700"><br><sub><em>Figura 79. Camino de los paquetes hasta Internet</em></sub></p> -->
+
+**Prueba real de uso**
+
+Como prueba de que los equipos pueden hacer lo que pide la empresa (actualizar el sistema y acceder a repositorios), se ejecuta una actualización de la lista de paquetes en un equipo Linux:
+
+```
+$ sudo apt update
+```
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-24 · Figura 80.** `sudo apt update` terminando correctamente (líneas `Obj:`/`Des:` de los repositorios y sin errores) en un equipo Linux.
+> Archivo: `Imagenes/p5_24_apt_update.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_24_apt_update.png" alt="apt update correcto" width="700"><br><sub><em>Figura 80. Actualización de repositorios desde un cliente Linux</em></sub></p> -->
+
+### 5.11 Diferenciación entre problemas de conectividad y de DNS
+
+Que un equipo no pueda abrir una web puede deberse a dos causas distintas, y se diagnostican por separado:
+
+- Si **`ping 8.8.8.8` falla**, el problema es de **conectividad**: IP, puerta de enlace, enrutamiento del switch o NAT del router. El DNS ni siquiera entra en juego.
+- Si **`ping 8.8.8.8` funciona pero `ping www.google.es` falla** con *Name or service not known* / *no pudo encontrar el host*, la red funciona y el problema es de **resolución de nombres** (DNS mal configurado o inaccesible).
+
+Para demostrarlo, desde un cliente se consulta el mismo nombre contra un DNS que no existe en la red y contra el DNS correcto. La primera consulta da *timed out* aunque haya conexión a Internet; la segunda responde con la IP:
+
+```
+$ nslookup www.google.es 10.2.10.250
+$ nslookup www.google.es 8.8.8.8
+```
+
+> [!IMPORTANT]
+> 📸 **CAPTURA P5-25 · Figura 81.** Cliente Linux: `ping -c 2 8.8.8.8` funcionando, `nslookup www.google.es 10.2.10.250` dando *timed out* y `nslookup www.google.es 8.8.8.8` respondiendo.
+> Archivo: `Imagenes/p5_25_diagnostico_dns.png`
+
+<!-- <p align="center"><img src="Imagenes/p5_25_diagnostico_dns.png" alt="Diagnóstico de DNS" width="700"><br><sub><em>Figura 81. Diferencia entre un fallo de DNS y un fallo de conectividad</em></sub></p> -->
+
+### 5.12 Incidencias y resolución
+
+Durante la práctica se registran los problemas encontrados, siguiendo siempre el mismo método: comprobar la configuración IP, la puerta de enlace, la salida por IP y, por último, el DNS.
+
+| # | Síntoma | Diagnóstico | Solución |
+|:-:|:--|:--|:--|
+| 1 | *[completar]* | *[completar]* | *[completar]* |
+| 2 | *[completar]* | *[completar]* | *[completar]* |
+
+> [!IMPORTANT]
+> 📸 **CAPTURAS P5-26 y siguientes (si hay incidencias) · Figuras 82 en adelante.** Para cada incidencia, una captura del error (por ejemplo, un `ping` fallando o una IP incorrecta) y otra de la comprobación una vez resuelta. Contadme qué pasó y lo redacto.
+> Archivos: `Imagenes/p5_26_incidencia1_error.png`, `Imagenes/p5_27_incidencia1_resuelta.png`…
+
+### 5.13 Resumen de resultados
+
+| Equipo | IP | Asignación | Puerta de enlace | LAN | Internet (IP) | DNS |
+|:--|:--|:--|:--|:-:|:-:|:-:|
+| Proxmox (host) | 10.2.10.1 | Estática | 10.2.10.254 | ⬜ | ⬜ | ⬜ |
+| Windows Server | 10.2.10.11 | Estática | 10.2.10.254 | ⬜ | ⬜ | ⬜ |
+| Ubuntu Server (físico) | 10.2.10.100 | Reserva DHCP | 10.2.10.254 | ⬜ | ⬜ | ⬜ |
+| ubuntuSRV (VM) | 10.2.10.101 | Reserva DHCP | 10.2.10.254 | ⬜ | ⬜ | ⬜ |
+| Linux Mint (VM) | *[completar]* | DHCP | 10.2.10.254 | ⬜ | ⬜ | ⬜ |
+| Linux Mint (físico) | *[completar]* | DHCP | 10.2.10.254 | ⬜ | ⬜ | ⬜ |
+
+<sub>Cambiar ⬜ por ✅ cuando la prueba correspondiente esté documentada.</sub>
+
+**Enlace al repositorio:** https://github.com/marc-999/Projecte-intermodular-2-Madrid
+
+<p align="right"><a href="#índice">⬆️ Volver al índice</a></p>
+
 
 <img src="../../assets/divider.svg" width="100%" alt="">
 

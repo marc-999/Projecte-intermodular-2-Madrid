@@ -157,3 +157,24 @@
 
 - **d. Qué NO se ha podido conseguir y por qué:**
   - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.
+
+---
+
+## Bitácora Personal: Daniel Llorca (Semana 7)
+
+**Fecha:** [2026-12-04]
+
+- **a. Objetivo del día:**
+  - Coordinar el reparto de tareas de la Práctica 5 entre los miembros del equipo.
+  - Dirigir el análisis inicial de la red y la definición del plan de direccionamiento (puerta de enlace 10.2.10.254 y reservas para los servidores).
+  - Supervisar la configuración del enrutamiento en el switch de capa 3 y la comprobación del router.
+  - Coordinar las pruebas de conectividad en todos los equipos y la resolución de incidencias.
+
+- **b. Qué se ha hecho:**
+  - _Pendiente de completar al terminar la sesión._
+
+- **c. Qué se ha podido conseguir:**
+  - _Pendiente de completar al terminar la sesión._
+
+- **d. Qué NO se ha podido conseguir y por qué:**
+  - _Pendiente de completar al terminar la sesión._

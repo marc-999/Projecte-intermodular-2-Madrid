@@ -100,3 +100,20 @@
   * Hemos conseguido todos los objetivos.
 * **(c) Qué NO hemos podido conseguir y por qué:**
   * Nada, hemos logrado todos los objetivos marcados.
+
+---
+
+## Semana 7
+* **(a) Objetivo general del grupo:**
+  * Analizar la red actual y documentar su estado antes de los cambios (interfaces y rutas del switch, configuración IP de los equipos y prueba de que no hay salida a Internet).
+  * Configurar el enrutamiento en el switch Cisco de capa 3: `ip routing`, interfaz `Vlan210` como puerta de enlace (10.2.10.254), puerto enrutado hacia el router y ruta por defecto.
+  * Comprobar en el router la ruta de vuelta hacia la red del grupo y el NAT.
+  * Añadir la puerta de enlace a los equipos con IP estática (Windows Server y host Proxmox).
+  * Configurar el servidor DHCP con las opciones 003 (enrutador), 006 (DNS) y 015 (dominio), y reservas de IP para los servidores.
+  * Deshabilitar el servidor DHCP fraudulento del Ubuntu Server físico y pasarlo a DHCP.
+  * Verificar la conectividad local, la salida a Internet y la resolución DNS en todos los equipos, y documentar las incidencias.
+  * Actualizar el documento de la Fase 1, el README y las bitácoras, y hacer el commit de la entrega.
+* **(b) Qué hemos podido conseguir:**
+  * _Pendiente de completar al terminar la sesión._
+* **(c) Qué NO hemos podido conseguir y por qué:**
+  * _Pendiente de completar al terminar la sesión._

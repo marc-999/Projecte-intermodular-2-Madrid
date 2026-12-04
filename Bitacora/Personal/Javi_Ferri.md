@@ -151,3 +151,24 @@
 
 - **d. Qué NO se ha podido conseguir y por qué:**
   - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.
+
+---
+
+## Bitácora Personal: Javi Ferri (Semana 7)
+
+**Fecha:** [2026-12-04]
+
+- **a. Objetivo del día:**
+  - Añadir la puerta de enlace al Windows Server y al host Proxmox.
+  - Configurar en el servidor DHCP las opciones de ámbito y las reservas de los servidores.
+  - Deshabilitar el servidor DHCP fraudulento del Ubuntu Server físico y pasarlo a DHCP.
+  - Renovar la configuración IP de los clientes y comprobar su acceso a Internet.
+
+- **b. Qué se ha hecho:**
+  - _Pendiente de completar al terminar la sesión._
+
+- **c. Qué se ha podido conseguir:**
+  - _Pendiente de completar al terminar la sesión._
+
+- **d. Qué NO se ha podido conseguir y por qué:**
+  - _Pendiente de completar al terminar la sesión._
