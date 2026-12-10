@@ -42,7 +42,7 @@
   - [4.7 Servidor DHCP fraudulento en Ubuntu Server](#47-servidor-dhcp-fraudulento-en-ubuntu-server)
   - [4.8 Configuración de DHCP Snooping en el switch Cisco](#48-configuración-de-dhcp-snooping-en-el-switch-cisco)
   - [4.9 Verificación de DHCP Snooping](#49-verificación-de-dhcp-snooping)
-  - [4.10 Pruebas desde los clientes(#410-pruebas-desde-los-clientes)
+  - [4.10 Pruebas desde los clientes](#410-pruebas-desde-los-clientes)
 - [Práctica 5. Conectividad a Internet de la infraestructura](#práctica-5-conectividad-a-internet-de-la-infraestructura)
   - [5.1 Análisis de la red actual](#51-análisis-de-la-red-actual)
   - [5.2 Configuración del enrutamiento](#52-configuración-del-enrutamiento)
