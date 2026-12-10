@@ -68,7 +68,7 @@ Documento completo de la Fase 1 en PDF, con las Prácticas 2, 3 y 4.
 </tr>
 </table>
 
-## <img src="assets/icons/status.svg" width="24" height="24" alt=""> Estado
+## <img src="assets/icons/Fase1_progreso.gif" width="24" height="24" alt=""> Estado
 
 <img src="assets/progress.svg" width="460" alt="Fase 1: 3 de 4 prácticas completadas">
 
