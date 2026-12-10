@@ -3,7 +3,7 @@
 <img src="assets/banner.svg" alt="Projecte Intermodular · Grupo Madrid" width="100%">
 
 <br>
-
+ 
 ![Proxmox VE](https://img.shields.io/badge/Proxmox_VE-E57000?style=for-the-badge&logo=proxmox&logoColor=white)
 ![Cisco](https://img.shields.io/badge/Cisco-049FD9?style=for-the-badge&logo=cisco&logoColor=white)
 ![Windows Server](https://img.shields.io/badge/Windows_Server-2025-0078D4?style=for-the-badge)
