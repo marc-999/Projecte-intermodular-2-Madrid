@@ -75,7 +75,7 @@ Documento completo de la Fase 1 en PDF, con las Prácticas 2, 3 y 4.
 - [x] **Práctica 2.** Proxmox VE, switch Cisco y VLAN
 - [x] **Práctica 3.** Ubuntu Server y Linux Mint sobre Proxmox
 - [x] **Práctica 4.** Windows Server 2025, servicio DHCP y DHCP Snooping
-- [ ] **Práctica 5.** Conectividad a Internet: enrutamiento en el switch de capa 3, router y DHCP con puerta de enlace y DNS
+- [x] **Práctica 5.** Conectividad a Internet: enrutamiento en el switch de capa 3, router y DHCP con puerta de enlace y DNS
 
 ## <img src="assets/icons/tools.svg" width="24" height="24" alt=""> Herramientas
 
