@@ -43,6 +43,13 @@
   - [4.8 Configuración de DHCP Snooping en el switch Cisco (Tarea 6)](#48-configuración-de-dhcp-snooping-en-el-switch-cisco)
   - [4.9 Verificación de DHCP Snooping (Tarea 6)](#49-verificación-de-dhcp-snooping)
   - [4.10 Pruebas desde los clientes (Tarea 6)](#410-pruebas-desde-los-clientes)
+- [Práctica 5. Conectividad a Internet de la infraestructura](#práctica-5-conectividad-a-internet-de-la-infraestructura)
+  - [5.1 Análisis de la red actual (Tarea 1)](#51-análisis-de-la-red-actual)
+  - [5.2 Configuración del enrutamiento (Tarea 2)](#52-configuración-del-enrutamiento)
+  - [5.3 Puerta de enlace y DNS de los servidores (Tarea 2)](#53-puerta-de-enlace-y-dns-de-los-servidores)
+  - [5.4 Configuración del servidor DHCP (Tarea 3)](#54-configuración-del-servidor-dhcp)
+  - [5.5 Verificación de la conectividad (Tarea 4)](#55-verificación-de-la-conectividad)
+  - [5.6 Diagnóstico y resolución de incidencias](#56-diagnóstico-y-resolución-de-incidencias)
 
 <img src="../../assets/divider.svg" width="100%" alt="">
 
@@ -630,5 +637,195 @@ El switch descarta las respuestas DHCP que llegan por los puertos *untrusted*, a
 
 <img src="../../assets/divider.svg" width="100%" alt="">
 
+# Práctica 5. Conectividad a Internet de la infraestructura
+
+Hasta ahora los equipos de la sede de Madrid se comunicaban entre ellos, pero no tenían salida a Internet. En esta práctica se configura el enrutamiento entre el switch de capa 3 y el router, la puerta de enlace y los DNS de los servidores, y el servidor DHCP para que los clientes reciban todo lo necesario para salir a Internet.
+
+### 5.1 Análisis de la red actual
+
+Antes de tocar nada se revisa cómo está montada la red y por dónde tiene que salir el tráfico. El switch Cisco 3560 (`SW-BIL-3560`) es de capa 3, así que hace de puerta de enlace de cada VLAN y envía el tráfico de Internet al router, que a su vez lo envía a la red del centro.
+
+**Dispositivos de red**
+
+| Dispositivo | Interfaz / red | IP | Función |
+|:--|:--|:--|:--|
+| **Switch Cisco 3560** | VLAN 210 (`servidor_mad`) | 10.2.10.254/24 | Puerta de enlace de la VLAN 210 |
+| | VLAN 299 (`gestion_mad`) | 10.2.99.254/24 | Puerta de enlace de la VLAN 299 |
+| | Enlace con el router | 172.16.2.2 | Salida hacia el router |
+| **Router Cisco** | Enlace con el switch | 172.16.2.1 | Entrada desde la sede |
+| | GigabitEthernet0/2 | 10.2.1.150/24 | Conexión con la red del centro |
+| **Red del centro** | - | 10.2.1.254 | Salida a Internet |
+| **DNS del centro** | - | 10.239.3.7 y 10.239.3.8 | Resolución de nombres |
+
+**Equipos y asignación de IP**
+
+| Equipo | VLAN | IP | Asignación |
+|:--|:-:|:--|:--|
+| **Proxmox** (host) | 210 | 10.2.10.1/24 | Estática |
+| **Windows Server** | 210 | 10.2.10.11/24 | Estática (es el servidor DHCP) |
+| **ubuntuSRV** (`srv-ubuntu`) | 210 | 10.2.10.101 | DHCP |
+| **Linux Mint** VM (`mintmadrid`) | 210 | 10.2.10.103 | DHCP |
+| **Linux Mint** físico (`madrid-All-Series`) | 299 | 10.2.99.10 | Reserva DHCP |
+
+```mermaid
+%%{init: {"flowchart": {"subGraphTitleMargin": {"top": 8, "bottom": 36}}}}%%
+flowchart TB
+    INET(("Internet"))
+    GW["Red del centro<br/>10.2.1.254"]
+    R["Router Cisco<br/>Gi0/2 10.2.1.150 · 172.16.2.1"]
+    SW["Switch Cisco 3560 (capa 3)<br/>172.16.2.2"]
+    V210["VLAN 210 · 10.2.10.0/24<br/>Puerta de enlace 10.2.10.254<br/>Proxmox · Windows Server · VMs"]
+    V299["VLAN 299 · 10.2.99.0/24<br/>Puerta de enlace 10.2.99.254<br/>Cliente físico"]
+    INET --- GW --- R --- SW
+    SW --- V210
+    SW --- V299
+    classDef sw fill:#A6112E,stroke:#5E0718,color:#fff
+    class SW sw
+```
+
+El camino de salida es: equipo → su puerta de enlace en el switch → router (172.16.2.1) → 10.2.1.254 → Internet. Para que funcione hacen falta dos cosas: que cada equipo tenga bien puesta su puerta de enlace y sus DNS, y que el router sepa que las redes 10.2.x.0 están detrás del switch, porque si no, no sabe devolver las respuestas.
+
+### 5.2 Configuración del enrutamiento
+
+En el router se añaden rutas estáticas hacia las cuatro redes de la sede (VLAN 210, 220, 230 y 299), todas a través del switch (172.16.2.2).
+
+```
+Router(config)# ip route 10.2.10.0 255.255.255.0 172.16.2.2
+Router(config)# ip route 10.2.20.0 255.255.255.0 172.16.2.2
+Router(config)# ip route 10.2.30.0 255.255.255.0 172.16.2.2
+Router(config)# ip route 10.2.99.0 255.255.255.0 172.16.2.2
+```
+
+<p align="center"><img src="Imagenes/p5_01_rutas_router.png" alt="Rutas estáticas en el router" width="600"><br><sub><em>Figura 57. Rutas estáticas en el router</em></sub></p>
+
+Con `show ip route` se comprueba la tabla de rutas del router. La ruta por defecto (*gateway of last resort*) es la 10.2.1.254, por donde sale a Internet; la red 10.2.1.0/24 está conectada directamente a la `GigabitEthernet0/2`, y las redes 10.2.10.0, 10.2.20.0, 10.2.30.0 y 10.2.99.0 aparecen como rutas estáticas (`S`) a través de 172.16.2.2.
+
+```
+Router# show ip route
+```
+
+<p align="center"><img src="Imagenes/p5_02_show_ip_route_router.png" alt="Tabla de rutas del router" width="600"><br><sub><em>Figura 58. Tabla de rutas del router</em></sub></p>
+
+Para comprobar el enlace entre el switch y el router, se entra al switch por Telnet (10.2.99.254) y se hace `ping` al router indicando como origen la IP de la VLAN 299. Así se comprueba no solo que el router responde, sino también que sabe devolver el tráfico a la red interna. Responde 5 de 5.
+
+```
+SW-BIL-3560# ping 172.16.2.1 source 10.2.99.254
+```
+
+<p align="center"><img src="Imagenes/p5_03_ping_switch_router.png" alt="Ping del switch al router" width="600"><br><sub><em>Figura 59. Ping del switch al router con origen 10.2.99.254</em></sub></p>
+
+### 5.3 Puerta de enlace y DNS de los servidores
+
+Los servidores tienen IP fija, así que la puerta de enlace y los DNS se configuran a mano.
+
+**Proxmox.** En el archivo `/etc/network/interfaces` se añade al puente `vmbr0` la puerta de enlace 10.2.10.254, que es la IP del switch en la VLAN 210.
+
+```
+$ nano /etc/network/interfaces
+```
+
+<p align="center"><img src="Imagenes/p5_04_interfaces_proxmox.png" alt="Configuración de vmbr0 en Proxmox" width="600"><br><sub><em>Figura 60. Configuración de vmbr0 en Proxmox</em></sub></p>
+
+Después se pone el DNS del centro en `/etc/resolv.conf`, se aplican los cambios con `ifreload -a` y se comprueba con `ip a show vmbr0` que la interfaz sigue con la 10.2.10.1/24.
+
+```
+# echo "nameserver 10.239.3.7" > /etc/resolv.conf
+# ifreload -a
+# ip a show vmbr0
+```
+
+<p align="center"><img src="Imagenes/p5_05_dns_proxmox.png" alt="DNS y estado de vmbr0 en Proxmox" width="600"><br><sub><em>Figura 61. DNS y estado de vmbr0 en Proxmox</em></sub></p>
+
+**Windows Server.** En las propiedades de TCP/IPv4 se mantiene la IP 10.2.10.11 con máscara 255.255.255.0, se pone como puerta de enlace la 10.2.10.254 y como DNS los del centro, 10.239.3.7 (preferido) y 10.239.3.8 (alternativo), en lugar del 8.8.8.8 que tenía antes.
+
+<p align="center"><img src="Imagenes/p5_07_ip_windows_server.png" alt="Configuración TCP/IPv4 de Windows Server" width="400"><br><sub><em>Figura 62. Configuración TCP/IPv4 de Windows Server</em></sub></p>
+
+### 5.4 Configuración del servidor DHCP
+
+**Ámbito de la VLAN 210**
+
+Se crea el ámbito para la red 10.2.10.0/24 con el rango 10.2.10.100 – 10.2.10.200 y máscara 255.255.255.0 (/24).
+
+<p align="center"><img src="Imagenes/p5_08_ambito_210_rango.png" alt="Rango del ámbito de la VLAN 210" width="400"><br><sub><em>Figura 63. Rango del ámbito de la VLAN 210</em></sub></p>
+
+Dentro del rango se excluye el intervalo 10.2.10.105 – 10.2.10.110, de modo que el servidor no repartirá esas direcciones.
+
+<p align="center"><img src="Imagenes/p5_09_ambito_210_exclusiones.png" alt="Exclusiones del ámbito de la VLAN 210" width="400"><br><sub><em>Figura 64. Exclusiones del ámbito de la VLAN 210</em></sub></p>
+
+Como servidores DNS se añaden los del centro, 10.239.3.7 y 10.239.3.8, para que los clientes puedan resolver nombres.
+
+<p align="center"><img src="Imagenes/p5_10_ambito_210_dns.png" alt="Servidores DNS del ámbito de la VLAN 210" width="400"><br><sub><em>Figura 65. Servidores DNS del ámbito de la VLAN 210</em></sub></p>
+
+**Retransmisión DHCP hacia la VLAN 299**
+
+El cliente físico está en la VLAN 299, pero el servidor DHCP está en la VLAN 210. Las peticiones DHCP son *broadcast* y no pasan de una VLAN a otra, así que en la interfaz de la VLAN 299 del switch se configura `ip helper-address` con la IP del Windows Server. Así el switch recoge esas peticiones y se las reenvía al servidor.
+
+```
+SW-BIL-3560(config)# interface vlan 299
+SW-BIL-3560(config-if)# ip helper-address 10.2.10.11
+SW-BIL-3560(config-if)# end
+```
+
+<p align="center"><img src="Imagenes/p5_11_helper_address.png" alt="ip helper-address en la VLAN 299" width="400"><br><sub><em>Figura 66. ip helper-address en la VLAN 299</em></sub></p>
+
+**Ámbito de la VLAN 299**
+
+Con el primer ámbito ya activo (*DHCP2.0*), se crea un segundo ámbito para la red 10.2.99.0/24 con el rango 10.2.99.2 – 10.2.99.30 y máscara /24.
+
+<p align="center"><img src="Imagenes/p5_13_ambito_299_rango.png" alt="Rango del ámbito de la VLAN 299" width="400"><br><sub><em>Figura 67. Rango del ámbito de la VLAN 299</em></sub></p>
+
+Como puerta de enlace se reparte la 10.2.99.254, la IP del switch en esta VLAN.
+
+<p align="center"><img src="Imagenes/p5_14_ambito_299_puerta_enlace.png" alt="Puerta de enlace del ámbito de la VLAN 299" width="400"><br><sub><em>Figura 68. Puerta de enlace del ámbito de la VLAN 299</em></sub></p>
+
+Y como DNS, igual que en el otro ámbito, la 10.239.3.7 y la 10.239.3.8.
+
+<p align="center"><img src="Imagenes/p5_15_ambito_299_dns.png" alt="Servidores DNS del ámbito de la VLAN 299" width="400"><br><sub><em>Figura 69. Servidores DNS del ámbito de la VLAN 299</em></sub></p>
+
+**Reserva para el cliente físico**
+
+Para que el cliente físico tenga siempre la misma IP, se crea una reserva con la dirección **10.2.99.10** asociada a la MAC de su tarjeta de red (`7824af3cc4ea`).
+
+<p align="center"><img src="Imagenes/p5_12b_reserva_cliente_fisico.png" alt="Reserva para el cliente físico" width="400"><br><sub><em>Figura 70. Reserva para el cliente físico</em></sub></p>
+
+En las concesiones del ámbito de la VLAN 299 aparece la 10.2.99.10 asignada al equipo `madrid-All-Series` como *Reserva (activa)*, con la misma MAC.
+
+<p align="center"><img src="Imagenes/p5_16_concesion_reserva.png" alt="Concesión de la reserva del cliente físico" width="400"><br><sub><em>Figura 71. Concesión de la reserva del cliente físico</em></sub></p>
+
+**Concesiones de la VLAN 210**
+
+En las concesiones del ámbito de la VLAN 210 se ve que los clientes ya han recibido su IP del Windows Server: la 10.2.10.101 para `srv-ubuntu`, la 10.2.10.102 para `madridsrv` y la 10.2.10.103 para `mintmadrid`, además de la 10.2.10.100. Todas caducan el 12/12/2026, es decir, a los 8 días, que es la duración por defecto.
+
+<p align="center"><img src="Imagenes/p5_17_concesiones_210.png" alt="Concesiones del ámbito de la VLAN 210" width="400"><br><sub><em>Figura 72. Concesiones del ámbito de la VLAN 210</em></sub></p>
+
+### 5.5 Verificación de la conectividad
+
+Desde Proxmox se hace `ping` a la puerta de enlace 10.2.10.254, que responde sin pérdida de paquetes. Después se lanza `curl -I http://marca.es`, que devuelve la cabecera `HTTP/1.1 301 Moved Permanently` del servidor web. Esto demuestra dos cosas a la vez: que el DNS resuelve el nombre y que el equipo llega a un servidor de Internet.
+
+```
+# ping 10.2.10.254
+# curl -I http://marca.es
+```
+
+<p align="center"><img src="Imagenes/p5_06_ping_curl_proxmox.png" alt="Ping a la puerta de enlace y acceso web desde Proxmox" width="600"><br><sub><em>Figura 73. Ping a la puerta de enlace y acceso web desde Proxmox</em></sub></p>
+
+### 5.6 Diagnóstico y resolución de incidencias
+
+Durante la práctica han aparecido estas incidencias:
+
+| Incidencia | Causa | Solución |
+|:--|:--|:--|
+| Proxmox no tenía salida a Internet ni resolvía nombres | `vmbr0` no tenía puerta de enlace y no había DNS configurado | Se añade `gateway 10.2.10.254` en `/etc/network/interfaces` y `nameserver 10.239.3.7` en `/etc/resolv.conf` |
+| El router no sabía llegar a las redes de la sede | No tenía rutas hacia las redes 10.2.x.0 | Se añaden rutas estáticas a través del switch (172.16.2.2) |
+| Los clientes de la VLAN 299 no llegan al servidor DHCP | Las peticiones DHCP son *broadcast* y no pasan a la VLAN 210 | `ip helper-address 10.2.10.11` en la interfaz VLAN 299 del switch |
+| `Invalid input detected` en el router y en el switch | Comandos mal escritos (`ip rout10.2.10.0`, `10.2.99.0.0`, `inteface vlan 299`) | Se vuelven a escribir correctamente |
+| `curl: (6) Could not resolve host: http` | Faltaban los dos puntos en la URL (`http//marca.es`), no era un fallo del DNS | Se repite con `http://marca.es` y responde |
+| Reserva del cliente físico | En el primer intento la MAC se escribió con dos puntos (`78:24:af:3c:c4:ea`) | Se escribe sin separadores (`7824af3cc4ea`), que es como la guarda Windows |
+
+<p align="center"><img src="Imagenes/p5_12a_reserva_intento.png" alt="Primer intento de la reserva con la MAC separada por dos puntos" width="400"><br><sub><em>Figura 74. Primer intento de la reserva con la MAC separada por dos puntos</em></sub></p>
+
+<p align="right"><a href="#índice">⬆️ Volver al índice</a></p>
+
+<img src="../../assets/divider.svg" width="100%" alt="">
 
 <img src="../../assets/footer.svg" width="100%" alt="">
