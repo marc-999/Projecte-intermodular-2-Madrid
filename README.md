@@ -70,7 +70,7 @@ Documento completo de la Fase 1 en PDF, con las Prácticas 2, 3 y 4.
 
 ## <img src="assets/icons/Fase1_progreso.gif" width="24" height="24" alt=""> Estado
 
-<img src="assets/progress.svg" width="460" alt="Fase 1: 3 de 4 prácticas completadas">
+<img src="assets/Fase1_progreso.gif" width="460" alt="Fase 1: 4 de 4 prácticas completadas">
 
 - [x] **Práctica 2.** Proxmox VE, switch Cisco y VLAN
 - [x] **Práctica 3.** Ubuntu Server y Linux Mint sobre Proxmox
