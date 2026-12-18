@@ -52,6 +52,7 @@ Documento completo en PDF de la Fase 1 con las Prácticas 2, 3, 4, 5 y de la Fas
 | Documento | Qué contiene |
 |:--|:--|
 |  **[Fase 1](Documentacio/FASE_1/FASE_1.md)** | Prácticas 2, 3, 4 y 5: esquema de red, Proxmox VE, VLAN, máquinas virtuales, Windows Server, DHCP y conectividad a Internet |
+|  **[Fase 2](Documentacio/FASE_2/FASE_2.md)** | Práctica 6 |
 |  **[Bitácora semanal](Bitacora/Semanal/Bitacora_Semanal.md)** | Objetivos, logros e incidencias del grupo, semana a semana |
 |  **[Bitácoras personales](Bitacora/Personal/)** | Registro individual de cada integrante |
 |  **[Carpeta de Google Drive](https://drive.google.com/drive/folders/1KXfeQd_wecn5S_aBjsynbgepLF8Dm7n8?usp=drive_link)** | Carpeta compartida con los documentos de trabajo |
