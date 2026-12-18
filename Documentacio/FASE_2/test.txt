@@ -1,1 +1,366 @@
- 
+ <div align="center">
+
+<img src="../../assets/banner_fase2.svg" alt="Projecte Intermodular · Fase 2" width="100%">
+
+# PROJECTE INTERMODULAR
+
+### Fase 2 · Servicio DNS y réplica de zonas entre sedes
+
+**Enric Soler i Godes** · 2º ASIX
+**Grupo Madrid**
+
+</div>
+
+<img src="../../assets/divider.svg" width="100%" alt="">
+
+## Índice
+
+- [Práctica 1. DNS y réplica de zonas](#práctica-1-dns-y-réplica-de-zonas)
+  - [1.1 Planificación del servicio DNS](#11-planificación-del-servicio-dns)
+  - [1.2 IP fija en Ubuntu Server](#12-ip-fija-en-ubuntu-server)
+  - [1.3 Instalación de BIND9](#13-instalación-de-bind9)
+  - [1.4 Configuración del servidor primario](#14-configuración-del-servidor-primario)
+  - [1.5 Comprobación y arranque de la zona](#15-comprobación-y-arranque-de-la-zona)
+  - [1.6 Consultas desde el cliente](#16-consultas-desde-el-cliente)
+  - [1.7 Servidor secundario en Oviedo](#17-servidor-secundario-en-oviedo)
+  - [1.8 Restricción de las transferencias de zona](#18-restricción-de-las-transferencias-de-zona)
+  - [1.9 Réplica de un cambio en la zona](#19-réplica-de-un-cambio-en-la-zona)
+  - [1.10 Zonas de las otras sedes](#110-zonas-de-las-otras-sedes)
+  - [1.11 Prueba de caída del primario](#111-prueba-de-caída-del-primario)
+  - [1.12 Diagnóstico y resolución de incidencias](#112-diagnóstico-y-resolución-de-incidencias)
+
+<img src="../../assets/divider.svg" width="100%" alt="">
+
+# Práctica 1. DNS y réplica de zonas
+
+Con la red de la sede ya conectada, en esta práctica se monta el servicio **DNS** de Madrid. La máquina virtual Ubuntu Server será el servidor **primario** de la zona `madrid.pi.com`, y el servidor de Oviedo guardará una copia como **secundario**, de modo que los nombres se sigan resolviendo aunque el nuestro se caiga.
+
+### 1.1 Planificación del servicio DNS
+
+**Servidores**
+
+| Servidor | Función | Nombre DNS | IP |
+|:--|:--|:--|:--|
+| **ubuntuSRV** (`srv-ubuntu`) | Primario de `madrid.pi.com` | `ns1.madrid.pi.com` | 10.2.10.10/24 |
+| **Oviedo** (`srv-oviedo`) | Secundario de las zonas de las sedes | `ns2.madrid.pi.com` | 192.168.1.100 |
+
+**Registros de la zona**
+
+| Nombre | Tipo | Valor | Uso |
+|:--|:-:|:--|:--|
+| `@` | NS | `ns1.madrid.pi.com` y `ns2.madrid.pi.com` | Servidores DNS de la zona |
+| `ns1` | A | 10.2.10.10 | Ubuntu Server (primario) |
+| `ns2` | A | 192.168.1.100 | Servidor de Oviedo (secundario) |
+| `@` | MX 10 | `mail.madrid.pi.com` | Servidor de correo del dominio |
+| `mail` | A | 10.2.10.99 | IP del servidor de correo |
+| `proxmox` | A | 10.2.10.1 | Host Proxmox |
+| `ws2025` | A | 10.2.10.11 | Windows Server 2025 |
+| `switch` | A | 10.2.10.254 | Switch Cisco (puerta de enlace de la VLAN 210) |
+| `mint` | A | 10.2.99.10 | Cliente Linux Mint |
+| `prueba` | A | 10.2.10.50 | Registro para probar la réplica |
+| `intranet` | CNAME | `ns1.madrid.pi.com` | Alias de `ns1` |
+
+**Esquema del servicio**
+
+Las líneas continuas son la conexión de red y las discontinuas, la réplica de la zona:
+
+```mermaid
+flowchart TB
+    C["Linux Mint<br/>cliente de pruebas"]
+    U["ubuntuSRV<br/>10.2.10.10<br/>ns1 · DNS primario"]
+    SW["Switch Cisco 3560 (capa 3)"]
+    R["Router Cisco"]
+    O["srv-oviedo<br/>192.168.1.100<br/>ns2 · DNS secundario"]
+    C --- SW
+    U --- SW
+    SW --- R
+    R --- O
+    U -.->|"1. Aviso de cambio (NOTIFY)<br/>2. Copia de la zona (AXFR)"| O
+    classDef sw fill:#A6112E,stroke:#5E0718,color:#fff
+    class SW sw
+```
+
+### 1.2 IP fija en Ubuntu Server
+
+Un servidor DNS tiene que estar siempre en la misma dirección, así que **ubuntuSRV** deja de recibir la IP por DHCP y pasa a tener la **10.2.10.10**, fuera del rango que reparte el Windows Server (.100 – .200). En el archivo de Netplan se desactiva `dhcp4` y se indican la IP, la puerta de enlace (10.2.10.254) y los DNS del centro (10.239.3.7 y 10.239.3.8).
+
+<p align="center"><img src="Imagenes/p1_01_netplan_ubuntusrv.jpg" alt="Configuración de Netplan en Ubuntu Server" width="600"><br><sub><em>Figura 1. Configuración de Netplan en Ubuntu Server</em></sub></p>
+
+Se aplican los cambios y se comprueba con `ip a` que la interfaz `ens18` ya tiene la 10.2.10.10/24.
+
+```
+$ sudo netplan apply
+$ ip a
+```
+
+<p align="center"><img src="Imagenes/p1_02_ip_a_ubuntusrv.jpg" alt="ip a en Ubuntu Server con la IP fija" width="700"><br><sub><em>Figura 2. ip a en Ubuntu Server con la IP fija</em></sub></p>
+
+### 1.3 Instalación de BIND9
+
+Se instala **BIND9**, el servidor DNS, junto con sus utilidades: `bind9-utils` (comprobación de la configuración) y `bind9-dnsutils` (`dig` y `nslookup`).
+
+```
+$ sudo apt install bind9 bind9-utils bind9-dnsutils
+```
+
+<p align="center"><img src="Imagenes/p1_03_instalar_bind9.jpg" alt="Instalación de BIND9" width="700"><br><sub><em>Figura 3. Instalación de BIND9</em></sub></p>
+
+Con `systemctl status bind9` se ve que el servicio está activo (`active (running)`) y habilitado para arrancar con el sistema (`enabled`).
+
+```
+$ systemctl status bind9
+```
+
+<p align="center"><img src="Imagenes/p1_04_estado_bind9.jpg" alt="Estado del servicio BIND9" width="700"><br><sub><em>Figura 4. Estado del servicio BIND9</em></sub></p>
+
+### 1.4 Configuración del servidor primario
+
+**Opciones generales.** En `/etc/bind/named.conf.options` se define cómo se comporta el servidor:
+
+| Opción | Valor | Motivo |
+|:--|:--|:--|
+| `recursion` | `no` | Solo responde de su propia zona, no busca nombres de Internet para los clientes |
+| `allow-transfer` | `none` | Por defecto nadie puede copiar las zonas; se permite después solo a Oviedo |
+| `listen-on` | `any` | Escucha en todas las direcciones IPv4 del servidor |
+| `listen-on-v6` | `none` | No se usa IPv6 |
+| `dnssec-validation` | `auto` | Valor por defecto |
+
+```
+$ sudo nano /etc/bind/named.conf.options
+```
+
+<p align="center"><img src="Imagenes/p1_05_named_conf_options.jpg" alt="Opciones generales de BIND9" width="600"><br><sub><em>Figura 5. Opciones generales de BIND9</em></sub></p>
+
+**Declaración de la zona.** En `/etc/bind/named.conf.local` se declara `madrid.pi.com` como zona **primaria** y se indica el archivo con sus registros. Con `allow-transfer` solo se deja copiar la zona a Oviedo (192.168.1.100), y con `also-notify` se le avisa cada vez que hay un cambio.
+
+```
+$ sudo nano /etc/bind/named.conf.local
+```
+
+<p align="center"><img src="Imagenes/p1_06_named_conf_local.jpg" alt="Declaración de la zona madrid.pi.com" width="600"><br><sub><em>Figura 6. Declaración de la zona madrid.pi.com</em></sub></p>
+
+**Archivo de zona.** En `/etc/bind/db.madrid.pi.com` se escriben los registros planificados en el apartado 1.1. El registro SOA contiene los datos que usa el secundario para saber cuándo tiene que actualizarse:
+
+| Campo | Valor | Significado |
+|:--|:--|:--|
+| Serie | 2026121101 | Versión de la zona: fecha y número de cambio del día. Hay que subirla en cada cambio |
+| Refresh | 300 s | Cada 5 minutos el secundario pregunta si hay una versión nueva |
+| Retry | 120 s | Si el primario no contesta, vuelve a probar a los 2 minutos |
+| Expire | 604800 s | Sin contacto con el primario, el secundario sigue respondiendo 7 días |
+| TTL negativo | 3600 s | Tiempo que se recuerda que un nombre no existe |
+
+```
+$ sudo nano /etc/bind/db.madrid.pi.com
+```
+
+<p align="center"><img src="Imagenes/p1_07_zona_madrid.jpg" alt="Archivo de la zona madrid.pi.com" width="600"><br><sub><em>Figura 7. Archivo de la zona madrid.pi.com</em></sub></p>
+
+### 1.5 Comprobación y arranque de la zona
+
+Antes de reiniciar el servicio se revisa la sintaxis. `named-checkconf` no muestra nada, que significa que no hay errores, y `named-checkzone` carga la zona con la serie 2026121101 y devuelve `OK`. Después se reinicia `named` y se pregunta al servidor por el registro SOA: responde `NOERROR` con la marca `aa` (*authoritative answer*), es decir, contesta como responsable de la zona.
+
+```
+$ sudo named-checkconf
+$ sudo named-checkzone madrid.pi.com /etc/bind/db.madrid.pi.com
+$ sudo systemctl restart named
+$ sudo systemctl status named
+$ dig @10.2.10.10 madrid.pi.com SOA
+```
+
+<p align="center"><img src="Imagenes/p1_08_comprobacion_zona.jpg" alt="Comprobación de la zona y consulta del registro SOA" width="700"><br><sub><em>Figura 8. Comprobación de la zona y consulta del registro SOA</em></sub></p>
+
+### 1.6 Consultas desde el cliente
+
+Desde el cliente físico Linux Mint (`madrid-All-Series`) se comprueba cada tipo de registro con `dig` y `nslookup`, indicando siempre nuestro servidor (10.2.10.10). Todas las respuestas coinciden con el archivo de zona:
+
+| Consulta | Tipo | Respuesta |
+|:--|:-:|:--|
+| `ns1.madrid.pi.com` | A | 10.2.10.10 |
+| `proxmox.madrid.pi.com` | A | 10.2.10.1 |
+| `ws2025.madrid.pi.com` | A | 10.2.10.11 |
+| `intranet.madrid.pi.com` | CNAME | `ns1.madrid.pi.com` → 10.2.10.10 |
+| `madrid.pi.com` | MX | 10 `mail.madrid.pi.com` → 10.2.10.99 |
+
+**Servidor de nombres**
+
+```
+$ dig @10.2.10.10 ns1.madrid.pi.com
+```
+
+<p align="center"><img src="Imagenes/p1_09_dig_ns1.jpg" alt="Consulta de ns1 desde el cliente" width="600"><br><sub><em>Figura 9. Consulta de ns1 desde el cliente</em></sub></p>
+
+**Registros A**
+
+```
+$ dig @10.2.10.10 proxmox.madrid.pi.com A
+$ nslookup proxmox.madrid.pi.com 10.2.10.10
+```
+
+<p align="center"><img src="Imagenes/p1_10_consulta_proxmox.jpg" alt="Consulta de proxmox con dig y nslookup" width="600"><br><sub><em>Figura 10. Consulta de proxmox con dig y nslookup</em></sub></p>
+
+```
+$ dig @10.2.10.10 ws2025.madrid.pi.com A
+$ nslookup ws2025.madrid.pi.com 10.2.10.10
+```
+
+<p align="center"><img src="Imagenes/p1_11_consulta_ws2025.jpg" alt="Consulta de ws2025 con dig y nslookup" width="600"><br><sub><em>Figura 11. Consulta de ws2025 con dig y nslookup</em></sub></p>
+
+**Registro CNAME.** Al preguntar por `intranet`, el servidor devuelve dos respuestas: que es un alias de `ns1` y la IP de `ns1`.
+
+```
+$ dig @10.2.10.10 intranet.madrid.pi.com
+$ nslookup intranet.madrid.pi.com 10.2.10.10
+```
+
+<p align="center"><img src="Imagenes/p1_12_consulta_intranet.jpg" alt="Consulta del alias intranet" width="600"><br><sub><em>Figura 12. Consulta del alias intranet</em></sub></p>
+
+**Registro MX.** El correo del dominio va a `mail.madrid.pi.com`, con prioridad 10. `dig` añade además la IP de ese servidor en la sección adicional.
+
+```
+$ dig @10.2.10.10 madrid.pi.com MX
+$ nslookup -type=MX madrid.pi.com 10.2.10.10
+```
+
+<p align="center"><img src="Imagenes/p1_13_consulta_mx.jpg" alt="Consulta del registro MX" width="600"><br><sub><em>Figura 13. Consulta del registro MX</em></sub></p>
+
+### 1.7 Servidor secundario en Oviedo
+
+Primero se comprueba que hay conexión entre los dos servidores. El `ping` a 192.168.1.100 responde sin pérdida de paquetes y con un TTL de 62, dos menos que los 64 con los que salen los paquetes de un Linux, porque atraviesan el router y el switch de capa 3. Después se entra por SSH con el usuario `oviedo`.
+
+```
+$ ping 192.168.1.100
+$ ssh oviedo@192.168.1.100
+```
+
+<p align="center"><img src="Imagenes/p1_14_ping_ssh_oviedo.jpg" alt="Ping y conexión SSH al servidor de Oviedo" width="700"><br><sub><em>Figura 14. Ping y conexión SSH al servidor de Oviedo</em></sub></p>
+
+En su `/etc/bind/named.conf.local` se añade `madrid.pi.com` como zona **secundaria**: su primario es 10.2.10.10 y la copia se guarda en `/var/cache/bind/db.madrid.pi.com`. En el mismo archivo están las zonas de Bilbao y Valencia, escritas con `slave` y `masters`, que son los nombres antiguos de `secondary` y `primaries`.
+
+```
+zone "madrid.pi.com" {
+    type secondary;
+    primaries { 10.2.10.10; };
+    file "/var/cache/bind/db.madrid.pi.com";
+};
+```
+
+<p align="center"><img src="Imagenes/p1_15_secundario_oviedo.jpg" alt="Zonas secundarias en el servidor de Oviedo" width="600"><br><sub><em>Figura 15. Zonas secundarias en el servidor de Oviedo</em></sub></p>
+
+### 1.8 Restricción de las transferencias de zona
+
+Una transferencia de zona (AXFR) entrega todos los nombres e IP de la sede de una sola vez, por eso solo se le permite a Oviedo. Para comprobarlo se pide desde el cliente y el servidor la rechaza con `Transfer failed`.
+
+```
+$ dig @10.2.10.10 madrid.pi.com AXFR
+```
+
+<p align="center"><img src="Imagenes/p1_16_axfr_denegado.jpg" alt="Transferencia de zona rechazada al cliente" width="600"><br><sub><em>Figura 16. Transferencia de zona rechazada al cliente</em></sub></p>
+
+### 1.9 Réplica de un cambio en la zona
+
+Para probar la réplica se hace un cambio en el primario: el registro `prueba` pasa de la 10.2.10.50 a la **10.2.10.51** y la serie sube de 2026121101 a **2026121102**. Si no se sube la serie, el secundario cree que ya tiene la última versión y no copia nada.
+
+```
+$ sudo nano /etc/bind/db.madrid.pi.com
+```
+
+<p align="center"><img src="Imagenes/p1_17_zona_nueva_serie.jpg" alt="Cambio del registro prueba y de la serie" width="600"><br><sub><em>Figura 17. Cambio del registro prueba y de la serie</em></sub></p>
+
+Se recarga la configuración sin parar el servicio.
+
+```
+$ sudo systemctl reload named
+```
+
+<p align="center"><img src="Imagenes/p1_18_reload_named.jpg" alt="Recarga del servicio named" width="600"><br><sub><em>Figura 18. Recarga del servicio named</em></sub></p>
+
+Se pregunta el SOA a los dos servidores y ambos devuelven la serie 2026121102. Además, Oviedo ya responde que `prueba` es la 10.2.10.51, así que el cambio se ha copiado sin tocar nada en el secundario.
+
+```
+$ dig @10.2.10.10 madrid.pi.com SOA +short
+$ dig @192.168.1.100 madrid.pi.com SOA +short
+$ dig @192.168.1.100 prueba.madrid.pi.com
+```
+
+<p align="center"><img src="Imagenes/p1_19_replica_soa.jpg" alt="Misma serie en los dos servidores y registro replicado" width="700"><br><sub><em>Figura 19. Misma serie en los dos servidores y registro replicado</em></sub></p>
+
+El registro del primario muestra todo el proceso (las horas están en UTC, una menos que en España):
+
+```
+$ sudo journalctl -u named | grep -i transfer
+```
+
+<p align="center"><img src="Imagenes/p1_20_registro_transferencias.jpg" alt="Transferencias en el registro de named" width="820"><br><sub><em>Figura 20. Transferencias en el registro de named</em></sub></p>
+
+| Hora (UTC) | Origen | Qué pasa |
+|:-:|:--|:--|
+| 08:56:06 | 192.168.1.100 | Oviedo descarga la zona completa (AXFR), serie 2026121101 |
+| 08:57:06 – 08:57:46 | 10.2.10.200 y 10.2.10.10 | Cuatro peticiones AXFR denegadas (`denied`), porque no vienen de Oviedo |
+| 09:00:00 | 192.168.1.100 | Oviedo vuelve a descargar la zona completa, serie 2026121101 |
+| 09:00:19 | 192.168.1.100 | Oviedo se actualiza a la serie 2026121102 |
+
+En la última, Oviedo pide solo los cambios (IXFR), pero el primario no guarda un historial de la zona y se la envía entera (`falling back to AXFR`). La actualización llega a los 19 segundos de la copia anterior, sin esperar a los 300 del *refresh*, gracias al aviso que envía el primario.
+
+### 1.10 Zonas de las otras sedes
+
+El servidor de Oviedo es también el secundario de las demás sedes. Se le pregunta el SOA de cada una para ver cuáles tiene ya configuradas:
+
+```
+$ dig @192.168.1.100 valencia.pi.com SOA +short
+$ dig @192.168.1.100 madrid.pi.com SOA +short
+$ dig @192.168.1.100 sevilla.pi.com SOA +short
+$ dig @192.168.1.100 bilbao.pi.com SOA +short
+```
+
+<p align="center"><img src="Imagenes/p1_21_zonas_otras_sedes.jpg" alt="Consulta del SOA de todas las sedes en Oviedo" width="700"><br><sub><em>Figura 21. Consulta del SOA de todas las sedes en Oviedo</em></sub></p>
+
+| Zona | Primario | Serie en Oviedo | Estado |
+|:--|:--|:--|:--|
+| `valencia.pi.com` | 10.1.10.2 | 2026121103 | Replicada |
+| `madrid.pi.com` | 10.2.10.10 | 2026121102 | Replicada |
+| `bilbao.pi.com` | 10.4.20.20 | 2026121102 | Replicada |
+| `sevilla.pi.com` | - | Sin respuesta | Todavía no configurada en Oviedo |
+
+### 1.11 Prueba de caída del primario
+
+Por último se comprueba para qué sirve tener un secundario. Se para `named` en Ubuntu Server y se pregunta por `prueba.madrid.pi.com` a los dos servidores:
+
+| Paso | Servidor consultado | Resultado |
+|:--|:--|:--|
+| Primario parado | 10.2.10.10 | `connection refused`, no responde |
+| Primario parado | 192.168.1.100 | Responde 10.2.10.51 |
+| Primario arrancado de nuevo | 10.2.10.10 | Vuelve a responder 10.2.10.51 |
+
+```
+$ sudo systemctl stop named
+$ dig @10.2.10.10 prueba.madrid.pi.com
+$ dig @192.168.1.100 prueba.madrid.pi.com
+$ sudo systemctl start named
+$ dig @10.2.10.10 prueba.madrid.pi.com
+```
+
+<p align="center"><img src="Imagenes/p1_22_caida_primario.jpg" alt="Consultas con el primario parado y después de arrancarlo" width="700"><br><sub><em>Figura 22. Consultas con el primario parado y después de arrancarlo</em></sub></p>
+
+Con el primario caído, los nombres de la sede se siguen resolviendo desde Oviedo.
+
+### 1.12 Diagnóstico y resolución de incidencias
+
+Durante la práctica han aparecido estas incidencias:
+
+| Incidencia | Causa | Solución |
+|:--|:--|:--|
+| `dig ns1.madrid.pi.com` devuelve 10.20.10.10 en lugar de 10.2.10.10 | No contesta nuestro DNS, sino el propio cliente (127.0.0.53, con TTL 0), que tiene una entrada local con la IP mal escrita | Se pregunta directamente al servidor con `@10.2.10.10`, que da la IP correcta (figura 9) |
+| Oviedo responde `REFUSED` al preguntarle por `madrid.pi.com` | El secundario todavía no tenía cargada la zona | Tras la transferencia de las 09:00:00 ya responde con la misma serie que el primario (figura 19) |
+| `FORMERR` y `resolver priming query complete: failure` al arrancar `named` | BIND intenta contactar con los servidores raíz de Internet y no recibe una respuesta válida | No afecta al servicio: con `recursion no` el servidor solo responde de su propia zona |
+| `WARNING: recursion requested but not available` en las consultas | `dig` pide recursión por defecto y el servidor la tiene desactivada | No es un error, es el resultado esperado de `recursion no` |
+
+<p align="center"><img src="Imagenes/p1_23_dig_resolvedor_local.jpg" alt="Respuesta del resolvedor local del cliente" width="600"><br><sub><em>Figura 23. Respuesta del resolvedor local del cliente (127.0.0.53)</em></sub></p>
+
+<p align="center"><img src="Imagenes/p1_24_soa_refused.jpg" alt="Oviedo rechaza la consulta antes de tener la zona" width="600"><br><sub><em>Figura 24. Oviedo rechaza la consulta antes de tener la zona</em></sub></p>
+
+<p align="right"><a href="#índice">⬆️ Volver al índice</a></p>
+
+<img src="../../assets/divider.svg" width="100%" alt="">
+
+<img src="../../assets/footer.svg" width="100%" alt="">
+
