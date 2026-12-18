@@ -41,7 +41,7 @@ Documento completo de la Fase 1 en PDF, con las Prácticas 2, 3, 4, 5 y Fase 2 e
 
 <div align="center">
 
-[![Descargar PDF](https://img.shields.io/badge/Descargar-Documento_general_(PDF)-C62828?style=for-the-badge&logo=adobeacrobatreader&logoColor=white)](Documentacio/FASE_1/Projecte_Intermodular_Fase_1.pdf?raw=true)
+[![Descargar PDF](https://img.shields.io/badge/Descargar-Documento_general_(PDF)-C62828?style=for-the-badge&logo=adobeacrobatreader&logoColor=white)](Documentacio/Documento_General.pdf?raw=true)
 
 <sub>Si el botón no funciona, [abre el PDF aquí](Documentacio/Documento_General.pdf) y pulsa el botón de descarga.</sub>
 
