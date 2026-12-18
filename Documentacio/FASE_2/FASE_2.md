@@ -329,7 +329,6 @@ $ dig @192.168.1.100 ns1.sevilla.pi.com
 $ dig @192.168.1.100 ns1.bilbao.pi.com
 ```
 
-<p align="center"><img src="Imagenes/p1_27_registros_otras_sedes.jpg" alt="Serie de los primarios y registros de cada zona en Oviedo" width="700"><br><sub><em>Figura 22. Serie de los primarios y registros de cada zona en Oviedo</em></sub></p>
 
 **Tabla conjunta de validación**
 
