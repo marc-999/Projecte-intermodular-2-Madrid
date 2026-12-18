@@ -37,23 +37,13 @@ Proyecto intermodular del grupo Madrid (2º ASIX): diseño, despliegue y documen
 
 ## <img src="assets/icons/docs.svg" width="24" height="24" alt=""> Documento general
 
-Documento completo de la Fase 1 en PDF, con las Prácticas 2, 3, 4 y 5
+Documento completo de la Fase 1 en PDF, con las Prácticas 2, 3, 4, 5 y Fase 2 en PDF, con la Practica 1
 
 <div align="center">
 
 [![Descargar PDF](https://img.shields.io/badge/Descargar-Documento_general_(PDF)-C62828?style=for-the-badge&logo=adobeacrobatreader&logoColor=white)](Documentacio/FASE_1/Projecte_Intermodular_Fase_1.pdf?raw=true)
 
-<sub>Si el botón no funciona, [abre el PDF aquí](Documentacio/FASE_1/Projecte_Intermodular_Fase_1.pdf) y pulsa el botón de descarga.</sub>
-
-</div>
-
-Documento completo de la Fase 2 en PDF, con la Practica 1
-
-<div align="center">
-
-[![Descargar PDF](https://img.shields.io/badge/Descargar-Documento_general_(PDF)-C62828?style=for-the-badge&logo=adobeacrobatreader&logoColor=white)](Documentacio/FASE_2/Projecte_Intermodular_Fase_2.pdf?raw=true)
-
-<sub>Si el botón no funciona, [abre el PDF aquí](Documentacio/FASE_2/Projecte_Intermodular_Fase_2.pdf) y pulsa el botón de descarga.</sub>
+<sub>Si el botón no funciona, [abre el PDF aquí](Documentacio/Documento_General.pdf) y pulsa el botón de descarga.</sub>
 
 </div>
 
