@@ -204,3 +204,26 @@
 
 - **d. Qué NO se ha podido conseguir y por qué:**
   - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.
+
+---
+
+## Bitácora Personal: Amin (Semana 9)
+
+**Fecha:** [2026-12-18]
+
+- **a. Objetivo del día:**
+  - Apoyar al secretario en la revisión de la documentación de la Práctica 6.
+  - Recoger y ordenar las capturas de la revisión de la infraestructura.
+
+- **b. Qué se ha hecho:**
+  - He ayudado a recoger las capturas de la configuración del switch y del router durante la revisión.
+  - He colaborado en la comprobación de que todas las imágenes y enlaces del repositorio funcionan.
+  - He preparado las capturas nuevas de la tabla conjunta: la serie de las cuatro zonas en Oviedo y los registros comprobados de cada sede.
+  - He apoyado al secretario en la corrección de las tablas de la Práctica 6.
+
+- **c. Qué se ha podido conseguir:**
+  - Capturas de la revisión ordenadas.
+  - Imágenes nuevas de la tabla conjunta añadidas al documento.
+
+- **d. Qué NO se ha podido conseguir y por qué:**
+  - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.

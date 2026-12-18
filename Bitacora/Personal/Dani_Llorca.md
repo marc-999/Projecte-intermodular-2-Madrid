@@ -215,3 +215,31 @@
 
 - **d. Qué NO se ha podido conseguir y por qué:**
   - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.
+
+---
+
+## Bitácora Personal: Daniel Llorca (Semana 9)
+
+**Fecha:** [2026-12-18]
+
+- **a. Objetivo del día:**
+  - Revisar el estado de la infraestructura de la sede antes de empezar la Práctica 7.
+  - Corregir los fallos que aparezcan en la revisión.
+  - Revisar la documentación de la Práctica 6 con la rúbrica y dejarla lista para entregar.
+
+- **b. Qué se ha hecho:**
+  - He recogido la configuración del switch y del router por consola y por Telnet, y la del Proxmox, Ubuntu Server y Windows Server.
+  - He detectado que el ámbito DHCP de la VLAN 210 no repartía la puerta de enlace y he coordinado que se añadiera la opción 003 (10.2.10.254).
+  - He pasado el cliente físico Linux Mint al puerto 16 (VLAN 299) y a DHCP, quitando los archivos de Netplan sobrantes, hasta que ha recibido la 10.2.99.10 por la reserva.
+  - He arreglado los permisos de varios archivos de `/etc` del cliente físico, que no dejaban resolver nombres al usuario.
+  - He revisado la Práctica 6 con la rúbrica, he completado la tabla conjunta con las series y registros de las cuatro zonas y he comprobado que la zona padre `pi.com` no existe en el laboratorio.
+  - He analizado la configuración del router de Internet para preparar el diseño de la DMZ.
+
+- **c. Qué se ha podido conseguir:**
+  - El cliente físico tiene IP por reserva DHCP, llega al Proxmox y sale a Internet.
+  - Documentación de la Práctica 6 corregida y lista para entregar.
+  - Propuesta de direccionamiento para la DMZ de Madrid.
+
+- **d. Qué NO se ha podido conseguir y por qué:**
+  - La delegación DNS desde `pi.com`, porque ningún servidor del laboratorio tiene esa zona.
+  - No se ha empezado a montar el OPNsense, que queda para la próxima sesión.

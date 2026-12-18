@@ -214,3 +214,28 @@
 
 - **d. Qué NO se ha podido conseguir y por qué:**
   - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.
+
+---
+
+## Bitácora Personal: Ismael Cervero (Semana 9)
+
+**Fecha:** [2026-12-18]
+
+- **a. Objetivo del día:**
+  - Revisar la documentación de la Práctica 6 con la rúbrica y corregir lo que falte.
+  - Completar la tabla conjunta de las cuatro zonas.
+  - Actualizar el README y la bitácora semanal.
+
+- **b. Qué se ha hecho:**
+  - He cambiado el nombre de la práctica de DNS a Práctica 6 y he renumerado los apartados y las figuras.
+  - He ampliado la tabla de consultas desde el cliente con el servidor consultado, la herramienta, el valor esperado y el valor obtenido.
+  - He añadido en el documento el flag `aa` de las respuestas de Oviedo, con una tabla de la serie antes y después del cambio.
+  - He completado la tabla conjunta con la serie de cada zona en Oviedo y un registro comprobado de cada sede.
+  - He actualizado el estado de la práctica en el README y he escrito la Semana 9 en la bitácora semanal.
+
+- **c. Qué se ha podido conseguir:**
+  - Documentación de la Práctica 6 corregida y lista para entregar.
+  - Tabla conjunta con las cuatro zonas replicadas en Oviedo.
+
+- **d. Qué NO se ha podido conseguir y por qué:**
+  - No se ha podido documentar la delegación desde `pi.com`, porque esa zona no existe en ningún servidor del laboratorio.

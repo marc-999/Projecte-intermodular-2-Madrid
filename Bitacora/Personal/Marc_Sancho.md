@@ -210,3 +210,32 @@
 
 - **d. Qué NO se ha podido conseguir y por qué:**
   - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.
+
+---
+
+## Bitácora Personal: Marc Sancho (Semana 9)
+
+**Fecha:** [2026-12-18]
+
+- **a. Objetivo del día:**
+  - Revisar la configuración del switch y del router de Internet.
+  - Completar las consultas de la tabla conjunta en el servidor de Oviedo.
+  - Buscar la zona padre `pi.com` para hacer la delegación.
+  - Analizar el router de Internet para preparar la DMZ de la Práctica 7.
+
+- **b. Qué se ha hecho:**
+  - He sacado el `show running-config` del switch y del router y he revisado las VLAN, los puertos, las SVI, las rutas y el NAT.
+  - He comprobado que la VLAN 230 no tenía `ip helper-address` y he revisado el del resto de VLAN de la sede.
+  - He entrado por SSH en Oviedo y he consultado la serie de las cuatro zonas y un registro de cada sede.
+  - He buscado la zona `pi.com` en los cinco servidores DNS del laboratorio y en la configuración de Oviedo, y ninguno la tiene.
+  - He revisado el router para la DMZ: la Gi0/1 (172.16.10.1/24) ya tiene NAT y el grupo de Bilbao ya tiene su DMZ (172.16.14.0/24 a través de 172.16.10.14).
+  - He propuesto el direccionamiento de nuestra DMZ: WAN del OPNsense 172.16.10.12 y red 172.16.12.0/24.
+
+- **c. Qué se ha podido conseguir:**
+  - Configuración del switch y del router revisada y anotada.
+  - Datos de la tabla conjunta recogidos.
+  - Diseño inicial del direccionamiento de la DMZ.
+
+- **d. Qué NO se ha podido conseguir y por qué:**
+  - No se ha hecho la delegación DNS, porque no existe la zona padre `pi.com`.
+  - No se ha empezado la configuración en el Proxmox de la DMZ, que queda para la próxima sesión.

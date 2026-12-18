@@ -207,3 +207,28 @@
 
 - **d. Qué NO se ha podido conseguir y por qué:**
   - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.
+
+---
+
+## Bitácora Personal: Javi Ferri (Semana 9)
+
+**Fecha:** [2026-12-18]
+
+- **a. Objetivo del día:**
+  - Revisar el servicio DHCP del Windows Server.
+  - Dejar el cliente físico recibiendo su IP por la reserva DHCP.
+  - Comprobar la conectividad del cliente físico.
+
+- **b. Qué se ha hecho:**
+  - He revisado las opciones del ámbito de la VLAN 210 y he visto que no tenía la puerta de enlace. He añadido la opción 003 con la 10.2.10.254.
+  - He colaborado en el cambio del cliente físico al puerto 16 (VLAN 299), después de ver con `show mac address-table` que estaba en el puerto 12.
+  - He ayudado a pasar el cliente a DHCP en Netplan y a quitar los archivos que había creado NetworkManager con IP antiguas.
+  - He comprobado con `ip a`, `ip route` y `resolvectl status` que el cliente recibe la 10.2.99.10, la puerta de enlace 10.2.99.254 y los DNS del centro.
+  - He comprobado que el cliente llega al Proxmox (10.2.10.1) y a Internet con `ping` y `curl`.
+
+- **c. Qué se ha podido conseguir:**
+  - Ámbito de la VLAN 210 repartiendo la puerta de enlace.
+  - Cliente físico con IP por reserva DHCP, con acceso al Proxmox y a Internet.
+
+- **d. Qué NO se ha podido conseguir y por qué:**
+  - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.
