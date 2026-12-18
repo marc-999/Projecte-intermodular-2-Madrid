@@ -165,10 +165,45 @@
   - Renovar la configuración IP de los clientes y comprobar su acceso a Internet.
 
 - **b. Qué se ha hecho:**
-  - _Pendiente de completar al terminar la sesión._
+  - He añadido la puerta de enlace 10.2.10.254 al puente `vmbr0` de Proxmox, he puesto el DNS del centro en `/etc/resolv.conf` y he aplicado los cambios con `ifreload -a`.
+  - He configurado en Windows Server la puerta de enlace 10.2.10.254 y los DNS del centro (10.239.3.7 y 10.239.3.8), en lugar del 8.8.8.8 anterior.
+  - He creado el ámbito DHCP de la VLAN 210 (10.2.10.100 - 10.2.10.200), con la exclusión 10.2.10.105 - 10.2.10.110 y los DNS del centro.
+  - He creado el ámbito de la VLAN 299 (10.2.99.2 - 10.2.99.30), con la puerta de enlace 10.2.99.254 y los mismos DNS.
+  - He creado la reserva 10.2.99.10 para el cliente físico. En el primer intento la MAC se puso con dos puntos y se corrigió sin separadores.
+  - He comprobado en las concesiones que los clientes reciben su IP del Windows Server.
 
 - **c. Qué se ha podido conseguir:**
-  - _Pendiente de completar al terminar la sesión._
+  - Proxmox y Windows Server con su puerta de enlace y sus DNS configurados.
+  - Servidor DHCP repartiendo direcciones en las VLAN 210 y 299.
+  - Cliente físico con la reserva activa (10.2.99.10).
 
 - **d. Qué NO se ha podido conseguir y por qué:**
-  - _Pendiente de completar al terminar la sesión._
+  - No se han hecho reservas DHCP para los servidores: Windows Server tiene la IP fija porque es el propio servidor DHCP, y la de Proxmox se ha configurado a mano.
+  - No se ha configurado la opción 015 (nombre de dominio), porque el campo se dejó vacío al crear los ámbitos.
+
+---
+
+## Bitácora Personal: Javi Ferri (Semana 8)
+
+**Fecha:** [2026-12-11]
+
+- **a. Objetivo del día:**
+  - Poner una IP fija a Ubuntu Server para que pueda ser el servidor DNS.
+  - Colaborar en la configuración de BIND9 y de la zona `madrid.pi.com`.
+  - Comprobar la resolución de nombres desde el cliente físico.
+
+- **b. Qué se ha hecho:**
+  - He configurado en Netplan la IP fija 10.2.10.10 de Ubuntu Server, con la puerta de enlace 10.2.10.254 y los DNS del centro, y la he comprobado con `ip a`.
+  - He colaborado en la instalación de BIND9 y en los registros de la zona.
+  - He comprobado la conexión con el servidor de Oviedo con `ping 192.168.1.100`.
+  - He hecho las consultas desde el cliente Linux Mint con `dig` y `nslookup`: `ns1`, `proxmox`, `ws2025`, `intranet` y el registro MX.
+  - He comprobado que el cliente no puede descargarse la zona completa (`dig AXFR` devuelve `Transfer failed`).
+  - He detectado que, sin indicar el servidor, el cliente respondía una IP equivocada para `ns1` (10.20.10.10), y he repetido la consulta con `@10.2.10.10`, que da la correcta.
+
+- **c. Qué se ha podido conseguir:**
+  - Ubuntu Server con IP fija, fuera del rango que reparte el DHCP.
+  - Todos los registros de la zona consultados desde el cliente, con la respuesta correcta.
+  - Transferencia de zona bloqueada para los clientes.
+
+- **d. Qué NO se ha podido conseguir y por qué:**
+  - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.

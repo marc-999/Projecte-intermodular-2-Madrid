@@ -165,10 +165,48 @@
   - Diagnosticar y resolver las incidencias de enrutamiento.
 
 - **b. Qué se ha hecho:**
-  - _Pendiente de completar al terminar la sesión._
+  - He añadido en el router las rutas estáticas hacia las cuatro redes de la sede (10.2.10.0, 10.2.20.0, 10.2.30.0 y 10.2.99.0) a través del switch (172.16.2.2).
+  - He comprobado la tabla de rutas del router con `show ip route`: la ruta por defecto sale por 10.2.1.254 y las cuatro redes aparecen como rutas estáticas.
+  - He verificado el enlace y la ruta de vuelta con `ping 172.16.2.1 source 10.2.99.254` desde el switch, con 5 respuestas de 5.
+  - He configurado `ip helper-address 10.2.10.11` en la interfaz VLAN 299 del switch, para que las peticiones DHCP lleguen al Windows Server.
+  - He comprobado desde Proxmox la puerta de enlace (`ping 10.2.10.254`) y la salida a Internet (`curl -I http://marca.es`).
+  - He resuelto las incidencias de enrutamiento: las rutas que faltaban en el router y los comandos mal escritos en el router y en el switch.
 
 - **c. Qué se ha podido conseguir:**
-  - _Pendiente de completar al terminar la sesión._
+  - El router sabe devolver el tráfico a todas las redes de la sede.
+  - Proxmox sale a Internet y resuelve nombres.
+  - Las peticiones DHCP de la VLAN 299 llegan al servidor, que está en la VLAN 210.
+  - Incidencias de enrutamiento resueltas.
 
 - **d. Qué NO se ha podido conseguir y por qué:**
-  - _Pendiente de completar al terminar la sesión._
+  - Queda pendiente documentar la salida a Internet desde el resto de equipos, porque solo se recogió la prueba hecha desde Proxmox.
+
+---
+
+## Bitácora Personal: Marc Sancho (Semana 8)
+
+**Fecha:** [2026-12-11]
+
+- **a. Objetivo del día:**
+  - Instalar y configurar BIND9 en Ubuntu Server como servidor primario de la zona `madrid.pi.com`.
+  - Configurar la zona como secundaria en el servidor de Oviedo.
+  - Permitir las transferencias de zona solo a Oviedo.
+  - Comprobar la réplica de un cambio y el funcionamiento con el primario parado.
+
+- **b. Qué se ha hecho:**
+  - He instalado BIND9 con sus utilidades (`bind9`, `bind9-utils` y `bind9-dnsutils`) y he comprobado que el servicio está activo.
+  - He configurado `named.conf.options`, con la recursión desactivada y las transferencias cerradas por defecto, y he declarado la zona como primaria en `named.conf.local`.
+  - He creado el archivo de zona `db.madrid.pi.com` con los registros SOA, NS, A, MX y CNAME, y lo he revisado con `named-checkconf` y `named-checkzone`.
+  - He entrado por SSH en el servidor de Oviedo y he añadido `madrid.pi.com` como zona secundaria, con 10.2.10.10 como primario.
+  - He cambiado el registro `prueba`, he subido la serie a 2026121102 y he comprobado con `dig` y `journalctl` que Oviedo copiaba el cambio.
+  - He parado `named` en el primario para comprobar que Oviedo seguía respondiendo, y después lo he vuelto a arrancar.
+  - He revisado las incidencias: la respuesta `REFUSED` de Oviedo antes de tener la zona y los avisos de los servidores raíz al arrancar `named`.
+
+- **c. Qué se ha podido conseguir:**
+  - Servidor primario funcionando y respondiendo con autoridad sobre `madrid.pi.com`.
+  - Réplica automática en Oviedo, con la misma serie en los dos servidores.
+  - Transferencias de zona permitidas solo a Oviedo.
+  - Resolución de nombres disponible aunque se caiga el primario.
+
+- **d. Qué NO se ha podido conseguir y por qué:**
+  - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.

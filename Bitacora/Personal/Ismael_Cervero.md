@@ -172,10 +172,45 @@
   - Preparar la entrega: documento de la Fase 1, README, bitácoras y commit con el nombre de la práctica.
 
 - **b. Qué se ha hecho:**
-  - _Pendiente de completar al terminar la sesión._
+  - He documentado el análisis de la red, con las tablas de dispositivos y de asignación de IP y el esquema del camino de salida a Internet.
+  - He registrado las rutas estáticas del router, la salida de `show ip route` y el `ping` del switch al router.
+  - He documentado la puerta de enlace y los DNS de Proxmox y de Windows Server.
+  - He registrado la configuración del DHCP: los ámbitos de las VLAN 210 y 299, la exclusión 10.2.10.105 - 10.2.10.110, el `ip helper-address`, la reserva del cliente físico y las concesiones.
+  - He documentado la prueba de conectividad y DNS desde Proxmox (`ping` a la puerta de enlace y `curl` a una web).
+  - He redactado la tabla de incidencias, con la causa y la solución de cada una.
+  - He preparado la entrega con la Práctica 5 añadida al documento de la Fase 1 y al PDF general.
 
 - **c. Qué se ha podido conseguir:**
-  - _Pendiente de completar al terminar la sesión._
+  - Documentación de la Práctica 5 completada, con sus capturas, tablas y esquema.
+  - Documento de la Fase 1 y PDF general actualizados con las Prácticas 2, 3, 4 y 5.
+  - Incidencias de la práctica registradas con su solución.
 
 - **d. Qué NO se ha podido conseguir y por qué:**
-  - _Pendiente de completar al terminar la sesión._
+  - Queda pendiente documentar las pruebas de conectividad y DNS del resto de equipos, porque solo se recogió la de Proxmox.
+
+---
+
+## Bitácora Personal: Ismael Cervero (Semana 8)
+
+**Fecha:** [2026-12-11]
+
+- **a. Objetivo del día:**
+  - Documentar la planificación del servicio DNS: servidores, registros y esquema.
+  - Registrar la configuración del primario y del secundario, con sus capturas.
+  - Documentar las pruebas de resolución, de réplica y de caída del primario, y las incidencias encontradas.
+
+- **b. Qué se ha hecho:**
+  - He documentado la planificación, con la tabla de servidores, los registros de la zona y el esquema del servicio.
+  - He registrado la IP fija de Ubuntu Server, la instalación de BIND9 y los archivos `named.conf.options`, `named.conf.local` y `db.madrid.pi.com`.
+  - He documentado los valores del registro SOA (serie, *refresh*, *retry*, *expire* y TTL negativo) y para qué sirve cada uno.
+  - He registrado la configuración del secundario en Oviedo y las transferencias que aparecen en el registro de `named`.
+  - He documentado la prueba de caída del primario y el estado de las zonas de las otras sedes.
+  - He anotado las incidencias, con la causa y la solución de cada una.
+
+- **c. Qué se ha podido conseguir:**
+  - Configuración del primario y del secundario registrada con sus capturas.
+  - Pruebas de resolución, réplica y caída del primario documentadas.
+  - Incidencias de la práctica registradas con su solución.
+
+- **d. Qué NO se ha podido conseguir y por qué:**
+  - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.

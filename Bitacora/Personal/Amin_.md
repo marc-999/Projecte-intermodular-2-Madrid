@@ -164,10 +164,43 @@
   - Apoyar al secretario en la revisión del documento y del README antes de la entrega.
 
 - **b. Qué se ha hecho:**
-  - _Pendiente de completar al terminar la sesión._
+  - He apoyado al secretario en las tablas del análisis de la red: dispositivos, puertas de enlace y asignación de IP de cada equipo.
+  - He colaborado en el registro del ámbito de la VLAN 210 (10.2.10.100 - 10.2.10.200), con la exclusión 10.2.10.105 - 10.2.10.110 y los DNS del centro.
+  - He colaborado en el registro del ámbito de la VLAN 299 (10.2.99.2 - 10.2.99.30), con su puerta de enlace y sus DNS.
+  - He tomado notas de la reserva del cliente físico (10.2.99.10) y de las concesiones de los dos ámbitos.
+  - He ayudado a documentar la prueba de conectividad y DNS desde Proxmox con `ping` y `curl`.
+  - He apoyado al secretario en la revisión del documento de la Fase 1 antes de la entrega.
 
 - **c. Qué se ha podido conseguir:**
-  - _Pendiente de completar al terminar la sesión._
+  - Configuración del servidor DHCP documentada, con los dos ámbitos, la exclusión, la reserva y las concesiones.
+  - Prueba de salida a Internet desde Proxmox registrada.
+  - Documento de la Fase 1 revisado.
 
 - **d. Qué NO se ha podido conseguir y por qué:**
-  - _Pendiente de completar al terminar la sesión._
+  - Queda pendiente documentar las pruebas de conectividad y DNS de los demás equipos Linux, porque solo se recogió la de Proxmox.
+  - No se ha configurado la opción 015 (nombre de dominio), porque el campo se dejó vacío al crear los ámbitos.
+
+---
+
+## Bitácora Personal: Amin (Semana 8)
+
+**Fecha:** [2026-12-11]
+
+- **a. Objetivo del día:**
+  - Apoyar al secretario en la documentación de la planificación del servicio DNS.
+  - Colaborar en el registro de las consultas hechas desde el cliente.
+  - Ayudar a documentar las pruebas de réplica y de caída del primario.
+
+- **b. Qué se ha hecho:**
+  - He apoyado al secretario en las tablas de servidores y de registros de la zona `madrid.pi.com`.
+  - He tomado notas de las consultas hechas desde el cliente Linux Mint con `dig` y `nslookup`: registros A, CNAME y MX.
+  - He colaborado en el registro de la transferencia de zona rechazada al cliente (`Transfer failed`).
+  - He ayudado a documentar el cambio del registro `prueba` (de 10.2.10.50 a 10.2.10.51) y su copia en Oviedo.
+  - He ayudado a ordenar las capturas de la práctica.
+
+- **c. Qué se ha podido conseguir:**
+  - Consultas de cada tipo de registro documentadas, con su respuesta.
+  - Prueba de réplica registrada, con la misma serie en los dos servidores.
+
+- **d. Qué NO se ha podido conseguir y por qué:**
+  - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.

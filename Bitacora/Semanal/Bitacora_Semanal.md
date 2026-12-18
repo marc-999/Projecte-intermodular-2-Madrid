@@ -114,6 +114,33 @@
   * Verificar la conectividad local, la salida a Internet y la resolución DNS en todos los equipos, y documentar las incidencias.
   * Actualizar el documento de la Fase 1, el README y las bitácoras, y hacer el commit de la entrega.
 * **(b) Qué hemos podido conseguir:**
-  * _Pendiente de completar al terminar la sesión._
+  * Analizamos la red y documentamos el camino de salida a Internet: el switch de capa 3 como puerta de enlace de las VLAN, el router y la red del centro.
+  * Añadimos en el router las rutas estáticas hacia las cuatro redes de la sede y comprobamos el enlace con el switch y la ruta de vuelta.
+  * Configuramos la puerta de enlace y los DNS del centro en Proxmox y en Windows Server.
+  * Configuramos el servidor DHCP con los ámbitos de las VLAN 210 y 299, el `ip helper-address` en el switch y la reserva 10.2.99.10 para el cliente físico.
+  * Comprobamos que los clientes reciben su IP del Windows Server y que Proxmox sale a Internet y resuelve nombres.
+  * Documentamos las incidencias con su solución y completamos el documento de la Fase 1 con la Práctica 5.
 * **(c) Qué NO hemos podido conseguir y por qué:**
-  * _Pendiente de completar al terminar la sesión._
+  * Nos queda pendiente documentar la salida a Internet desde el resto de equipos, porque solo recogimos la prueba hecha desde Proxmox.
+  * No hicimos reservas DHCP para los servidores: Windows Server tiene la IP fija porque es el propio servidor DHCP, y la de Proxmox se configuró a mano.
+  * No configuramos la opción 015 (dominio), porque el campo se dejó vacío al crear los ámbitos.
+
+---
+
+## Semana 8
+* **(a) Objetivo general del grupo:**
+  * Empezar la Fase 2 con el servicio DNS de la sede de Madrid y la réplica de su zona en otra sede.
+  * Poner una IP fija a Ubuntu Server e instalar BIND9 como servidor primario de la zona `madrid.pi.com`.
+  * Configurar el servidor de Oviedo como secundario de la zona y permitir las transferencias solo a ese servidor.
+  * Comprobar la resolución de nombres desde el cliente, la réplica de un cambio y el funcionamiento con el primario parado.
+  * Recoger las capturas y las incidencias para el documento de la Fase 2.
+* **(b) Qué hemos podido conseguir:**
+  * Configuramos Ubuntu Server con la IP fija 10.2.10.10 e instalamos BIND9.
+  * Creamos la zona `madrid.pi.com` con sus registros (NS, A, MX y CNAME) y la comprobamos con `named-checkconf` y `named-checkzone`.
+  * Resolvimos los nombres de la sede desde el cliente Linux Mint con `dig` y `nslookup`.
+  * Configuramos la zona como secundaria en Oviedo (192.168.1.100) y comprobamos que los clientes no pueden descargarla.
+  * Cambiamos un registro en el primario y Oviedo lo copió, con la misma serie (2026121102) en los dos servidores.
+  * Paramos el primario y comprobamos que Oviedo sigue resolviendo los nombres de la sede.
+  * Consultamos en Oviedo las zonas de las otras sedes: Valencia y Bilbao estaban replicadas y Sevilla todavía no estaba configurada.
+* **(c) Qué NO hemos podido conseguir y por qué:**
+  * Nada, hemos logrado todos los objetivos marcados.

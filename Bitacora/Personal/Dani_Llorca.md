@@ -171,10 +171,47 @@
   - Coordinar las pruebas de conectividad en todos los equipos y la resolución de incidencias.
 
 - **b. Qué se ha hecho:**
-  - _Pendiente de completar al terminar la sesión._
+  - He repartido las tareas de la práctica: enrutamiento, servidores y DHCP, documentación y pruebas.
+  - He dirigido el análisis de la red: el switch Cisco 3560 como puerta de enlace de las VLAN 210 (10.2.10.254) y 299 (10.2.99.254), el router (172.16.2.1) y la salida por la red del centro (10.2.1.254).
+  - He supervisado las rutas estáticas del router hacia las cuatro redes de la sede y la comprobación del enlace entre el switch y el router.
+  - He coordinado la puerta de enlace y los DNS del centro (10.239.3.7 y 10.239.3.8) en Proxmox y en Windows Server.
+  - He supervisado los ámbitos DHCP de las VLAN 210 y 299, la retransmisión con `ip helper-address` y la reserva del cliente físico (10.2.99.10).
+  - He coordinado la prueba de salida a Internet desde Proxmox y la resolución de las incidencias.
 
 - **c. Qué se ha podido conseguir:**
-  - _Pendiente de completar al terminar la sesión._
+  - Enrutamiento entre la sede, el router y la red del centro funcionando.
+  - Proxmox con salida a Internet y resolución de nombres.
+  - Clientes de las dos VLAN recibiendo su IP del Windows Server.
+  - Fase 1 completada con las Prácticas 2, 3, 4 y 5.
 
 - **d. Qué NO se ha podido conseguir y por qué:**
-  - _Pendiente de completar al terminar la sesión._
+  - Queda pendiente documentar la salida a Internet desde el resto de equipos, porque solo se recogió la prueba hecha desde Proxmox.
+  - No se han hecho reservas DHCP para los servidores: Windows Server tiene la IP fija porque es el propio servidor DHCP, y la de Proxmox se ha configurado a mano.
+
+---
+
+## Bitácora Personal: Daniel Llorca (Semana 8)
+
+**Fecha:** [2026-12-11]
+
+- **a. Objetivo del día:**
+  - Coordinar el reparto de tareas de la primera práctica de la Fase 2: servicio DNS y réplica de zonas entre sedes.
+  - Dirigir la planificación del servicio: servidores, zona `madrid.pi.com` y registros.
+  - Supervisar la configuración del servidor primario en Ubuntu Server y del secundario en Oviedo.
+  - Coordinar las pruebas de resolución, de réplica y de caída del primario.
+
+- **b. Qué se ha hecho:**
+  - He repartido las tareas de la práctica entre los miembros del equipo.
+  - He dirigido la planificación del servicio: Ubuntu Server (10.2.10.10) como primario `ns1`, el servidor de Oviedo (192.168.1.100) como secundario `ns2`, y los registros de la zona.
+  - He supervisado la instalación de BIND9 y la configuración de la zona en el primario.
+  - He coordinado la conexión con el servidor de Oviedo y el alta de nuestra zona como secundaria.
+  - He supervisado la prueba de réplica, subiendo la serie de la zona de 2026121101 a 2026121102.
+  - He coordinado la prueba de caída del primario y la consulta de las zonas de las otras sedes: Valencia y Bilbao ya estaban replicadas y Sevilla todavía no estaba configurada.
+
+- **c. Qué se ha podido conseguir:**
+  - Servicio DNS de la sede de Madrid funcionando.
+  - Zona `madrid.pi.com` replicada en Oviedo.
+  - Con el primario parado, los nombres de la sede se siguen resolviendo desde Oviedo.
+
+- **d. Qué NO se ha podido conseguir y por qué:**
+  - Nada, ya que se han resuelto con éxito todos los objetivos planificados para la sesión.
