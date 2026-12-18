@@ -37,7 +37,7 @@ Proyecto intermodular del grupo Madrid (2º ASIX): diseño, despliegue y documen
 
 ## <img src="assets/icons/docs.svg" width="24" height="24" alt=""> Documento general
 
-Documento completo en PDF de la Fase 1 con las Prácticas 2, 3, 4, 5 y Fase 2 con la Practica 1
+Documento completo en PDF de la Fase 1 con las Prácticas 2, 3, 4, 5 y de la Fase 2 con la Práctica 6
 
 <div align="center">
 
@@ -79,7 +79,7 @@ Documento completo en PDF de la Fase 1 con las Prácticas 2, 3, 4, 5 y Fase 2 co
 
 <img src="assets/Fase2_progreso.svg" width="460" alt="Fase 1: 4 de 4 prácticas completadas">
 
-- [x] **Práctica 1.** DNS y réplica de zonas
+- [ ] **Práctica 6.** Despliegue del servicio DNS y réplica de zonas (pendiente: delegación desde `pi.com` y tabla conjunta de las cuatro zonas)
 
 ## <img src="assets/icons/tools.svg" width="24" height="24" alt=""> Herramientas
 
