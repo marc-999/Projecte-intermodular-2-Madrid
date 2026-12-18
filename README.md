@@ -77,9 +77,9 @@ Documento completo en PDF de la Fase 1 con las Prácticas 2, 3, 4, 5 y de la Fas
 - [x] **Práctica 4.** Windows Server 2025, servicio DHCP y DHCP Snooping
 - [x] **Práctica 5.** Conectividad a Internet: enrutamiento en el switch de capa 3, router y DHCP con puerta de enlace y DNS
 
-<img src="assets/Fase2_progreso.svg" width="460" alt="Fase 1: 4 de 4 prácticas completadas">
+<img src="assets/Fase2_progreso.svg" width="460" alt="Fase 2: 1 de 1 prácticas completadas">
 
-- [ ] **Práctica 6.** Despliegue del servicio DNS y réplica de zonas (pendiente: delegación desde `pi.com` y tabla conjunta de las cuatro zonas)
+- [x] **Práctica 6.** Despliegue del servicio DNS y réplica de zonas
 
 ## <img src="assets/icons/tools.svg" width="24" height="24" alt=""> Herramientas
 
