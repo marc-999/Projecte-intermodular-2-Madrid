@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner_madrid.svg" alt="Projecte Intermodular · Grupo Madrid" width="100%">
+<img src="assets/banner-madrid.svg" alt="Projecte Intermodular · Grupo Madrid" width="100%">
 
 <br>
  
